@@ -1,7 +1,7 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import WrapButton from '@/components/atoms/WrapButton.vue';
 import Tooltip from '@/components/atoms/Tooltip.vue';
+import WrapButton from '@/components/atoms/WrapButton.vue';
 
 const { isFocusVisible } = vi.hoisted(() => ({ isFocusVisible: vi.fn() }));
 
