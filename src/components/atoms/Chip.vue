@@ -35,7 +35,6 @@ const closeButtonClasses = [
   'w-4 h-4 p-0',
   'rounded-full',
   'bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600',
-  'focus-visible:ring-2 focus-visible:ring-primary focus:outline-none',
   'cursor-pointer',
   'opacity-50 group-hover/chip:opacity-100',
   transitionClasses,

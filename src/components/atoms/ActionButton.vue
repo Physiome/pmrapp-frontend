@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { type RouteLocationRaw, useRoute } from 'vue-router';
 import Tooltip from '@/components/atoms/Tooltip.vue';
 import { trackButtonClick } from '@/utils/analytics';
+import { isFocusVisible } from '@/utils/focus';
 
 type ButtonVariant = 'primary' | 'secondary' | 'link' | 'icon';
 type ButtonSize = 'sm' | 'md' | 'lg';
@@ -36,6 +37,13 @@ const route = useRoute();
 
 const buttonEl = ref<HTMLElement | null>(null);
 const isHovered = ref(false);
+
+// Show the tooltip for keyboard focus only, not after a mouse click (which would leave it open).
+const handleFocus = (event: FocusEvent) => {
+  if (isFocusVisible(event)) {
+    isHovered.value = true;
+  }
+};
 
 const handleClick = (event: Event) => {
   const buttonText = (event.currentTarget as HTMLElement)?.textContent?.trim() || '';
@@ -74,8 +82,7 @@ const sizeClasses = {
   lg: 'text-base px-4 py-2 rounded-lg',
 };
 
-const buttonClasses =
-  'inline-flex items-center justify-center gap-2 cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary';
+const buttonClasses = 'inline-flex items-center justify-center gap-2 cursor-pointer';
 </script>
 
 <template>
@@ -96,7 +103,7 @@ const buttonClasses =
     @click="handleClick"
     @mouseenter="isHovered = true"
     @mouseleave="isHovered = false"
-    @focus="isHovered = true"
+    @focus="handleFocus"
     @blur="isHovered = false"
   >
     <slot />
@@ -125,7 +132,7 @@ const buttonClasses =
     @click="handleClick"
     @mouseenter="isHovered = true"
     @mouseleave="isHovered = false"
-    @focus="isHovered = true"
+    @focus="handleFocus"
     @blur="isHovered = false"
   >
     <slot />

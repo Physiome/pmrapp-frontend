@@ -34,8 +34,7 @@ const expand = async () => {
   listRef.value?.querySelector<HTMLElement>('[data-index="1"] a')?.focus();
 };
 
-const focusClasses =
-  'rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+const focusClasses = 'rounded-sm';
 
 const shrinkClasses = (item: BreadcrumbItem, index: number) => {
   if (item.loading) return 'shrink-0';

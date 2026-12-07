@@ -404,7 +404,7 @@ const handleClearAllFilters = (): void => {
         <button
           ref="clearAllButtonRef"
           type="button"
-          class="text-sm text-primary hover:text-primary-hover cursor-pointer px-3 py-1 rounded-md transition-colors relative focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-gray-900 whitespace-nowrap"
+          class="text-sm text-primary hover:text-primary-hover cursor-pointer px-3 py-1 rounded-md transition-colors relative whitespace-nowrap"
           @click="handleClearAllFilters"
           @keydown="handleSuggestionButtonKeyDown($event)"
           aria-label="Clear all filters"
@@ -442,7 +442,7 @@ const handleClearAllFilters = (): void => {
                   v-if="categoryGroup.totalCount > MAX_TERMS_PER_CATEGORY"
                   type="button"
                   :ref="(el) => setToggleButtonRef(el, groupIndex)"
-                  class="px-3 py-1 text-sm rounded-md transition-colors relative focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-gray-900 cursor-pointer text-primary hover:text-primary-hover bg-transparent"
+                  class="px-3 py-1 text-sm rounded-md transition-colors relative cursor-pointer text-primary hover:text-primary-hover bg-transparent"
                   :aria-expanded="categoryGroup.isExpanded"
                   @click="handleToggleTerms(categoryGroup.kind)"
                   @keydown="handleToggleButtonKeyDown($event, categoryGroup.kind, groupIndex)"
@@ -460,7 +460,6 @@ const handleClearAllFilters = (): void => {
                 "
                 :term="term"
                 :active="hasFilter(categoryGroup.kind, term)"
-                class="focus-visible:ring-2 focus-visible:ring-primary focus:outline-none"
                 @click="handleSearchTermClick(categoryGroup.kind, term)"
                 @keydown="handleSuggestionButtonKeyDown($event)"
               />
@@ -475,7 +474,7 @@ const handleClearAllFilters = (): void => {
         <button
           ref="cancelButtonRef"
           type="button"
-          class="px-4 py-2 text-sm font-medium rounded-md transition-colors focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-gray-900 cursor-pointer text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+          class="px-4 py-2 text-sm font-medium rounded-md transition-colors cursor-pointer text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
           @click="emit('cancel')"
           @keydown="handleSuggestionButtonKeyDown($event)"
         >
@@ -484,7 +483,7 @@ const handleClearAllFilters = (): void => {
         <button
           ref="searchButtonRef"
           type="button"
-          class="px-4 py-2 text-sm font-medium rounded-md transition-colors focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-gray-900 cursor-pointer bg-primary text-white hover:bg-primary-hover"
+          class="px-4 py-2 text-sm font-medium rounded-md transition-colors cursor-pointer bg-primary text-white hover:bg-primary-hover"
           @click="emit('search')"
           @keydown="handleSuggestionButtonKeyDown($event)"
         >

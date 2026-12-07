@@ -31,11 +31,7 @@ const menuDividerClasses = [
 ];
 
 const accountButtonClasses = computed(() => {
-  const buttonClasses = [
-    'rounded-full ml-2',
-    'bg-gray-100 dark:bg-gray-700',
-    'outline-none! focus:ring-0!',
-  ];
+  const buttonClasses = ['rounded-full ml-2', 'bg-gray-100 dark:bg-gray-700'];
 
   if (authStore.avatarUrl) {
     buttonClasses.push('block! p-0!');

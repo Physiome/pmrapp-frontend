@@ -37,7 +37,7 @@ const collapseButtonClasses = computed(() => [
   'shrink-0 flex items-center justify-center w-7 h-7 cursor-pointer',
   'rounded-md text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-white',
   'bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700',
-  'transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary',
+  'transition-colors',
   'shadow-xs dark:shadow-gray-900',
 ]);
 

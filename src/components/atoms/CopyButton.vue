@@ -2,6 +2,7 @@
 import { onBeforeUnmount, ref } from 'vue';
 import Tooltip from '@/components/atoms/Tooltip.vue';
 import CopyIcon from '@/components/icons/CopyIcon.vue';
+import { isFocusVisible } from '@/utils/focus';
 
 const props = defineProps<{
   text: string;
@@ -12,6 +13,13 @@ const props = defineProps<{
 
 const isCopied = ref(false);
 const isHovered = ref(false);
+
+// Show the tooltip for keyboard focus only, not after a mouse click (which would leave it open).
+const handleFocus = (event: FocusEvent) => {
+  if (isFocusVisible(event)) {
+    isHovered.value = true;
+  }
+};
 const buttonRef = ref<HTMLElement | null>(null);
 let copiedTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -96,7 +104,7 @@ onBeforeUnmount(() => {
     :aria-label="isCopied ? 'Copied!' : title || 'Copy'"
     @mouseenter="isHovered = true"
     @mouseleave="isHovered = false"
-    @focus="isHovered = true"
+    @focus="handleFocus"
     @blur="isHovered = false"
   >
     <CopyIcon class="w-4 h-4" />

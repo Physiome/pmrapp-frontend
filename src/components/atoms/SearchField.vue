@@ -32,7 +32,8 @@ const searchButtonClasses = [
   'flex items-center justify-center p-3',
   'border-l border-gray-200 dark:border-gray-700',
   'bg-gray-200 dark:bg-gray-700',
-  'focus-visible:ring-2 focus-visible:ring-primary focus:outline-none',
+  // Inset, because the wrapper's overflow-hidden would clip an outer outline.
+  'focus-visible:-outline-offset-2',
   'disabled:opacity-50 disabled:cursor-default',
   'transition duration-200 ease-linear',
   'cursor-pointer',
