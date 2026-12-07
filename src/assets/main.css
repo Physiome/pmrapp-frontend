@@ -53,6 +53,15 @@
     outline: 2px solid var(--primary);
     outline-offset: 2px;
   }
+
+  /*
+   Give every element the focus colour up front.
+   Otherwise colour transitions fade the outline in from the text colour,
+   which shows as a dark outline briefly turning red.
+  */
+  * {
+    outline-color: var(--primary);
+  }
 }
 
 @layer utilities {

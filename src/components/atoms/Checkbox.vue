@@ -34,7 +34,7 @@ const toggle = () => {
     @keydown.enter.prevent="toggle"
   >
     <span
-      class="relative inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-all duration-200 ease-linear"
+      class="relative inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-colors duration-200 ease-linear"
       :class="[
         modelValue
           ? 'bg-primary border-primary'

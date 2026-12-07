@@ -21,7 +21,7 @@ const handleFocus = (event: FocusEvent) => {
 };
 
 const buttonClasses = computed(() => [
-  'relative p-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed rounded transition-all',
+  'relative p-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed rounded transition-colors',
   'text-gray-700 dark:text-gray-300 hover:enabled:bg-gray-100 dark:hover:enabled:bg-gray-700',
   { 'bg-gray-100 dark:bg-gray-700': props.active },
 ]);
