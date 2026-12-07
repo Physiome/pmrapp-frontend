@@ -196,7 +196,9 @@ describe('SearchSuggestions', () => {
     );
     await nextTick();
 
-    expect(clearAllButton.classes()).toContain('focus-visible:ring-2');
+    // The global :focus-visible outline must not be suppressed.
+    expect(clearAllButton.classes()).not.toContain('focus:outline-none');
+    expect(clearAllButton.classes()).not.toContain('focus-visible:outline-none');
   });
 
   it('preserves the filter input when the search input prop changes', async () => {
