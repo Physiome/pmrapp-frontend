@@ -9,9 +9,9 @@ vi.mock('@/utils/focus', () => ({ isFocusVisible }));
 
 const isTooltipVisible = (wrapper: VueWrapper) => wrapper.findComponent(Tooltip).props('visible');
 
-describe.each([
-  { label: 'button', mountButton: () => mount(CopyButton, { props: { text: 'code' } }) },
-])('CopyButton tooltip ()', ({ mountButton }) => {
+const mountButton = () => mount(CopyButton, { props: { text: 'code' } });
+
+describe('CopyButton tooltip', () => {
   beforeEach(() => {
     isFocusVisible.mockReset();
   });

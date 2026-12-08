@@ -9,55 +9,54 @@ vi.mock('@/utils/focus', () => ({ isFocusVisible }));
 
 const isTooltipVisible = (wrapper: VueWrapper) => wrapper.findComponent(Tooltip).props('visible');
 
-describe.each([{ label: 'button', mountButton: () => mount(WrapButton) }])(
-  'WrapButton tooltip ()',
-  ({ mountButton }) => {
-    beforeEach(() => {
-      isFocusVisible.mockReset();
-    });
+const mountButton = () => mount(WrapButton);
 
-    it('shows the tooltip on keyboard focus', async () => {
-      isFocusVisible.mockReturnValue(true);
-      const wrapper = mountButton();
+describe('WrapButton tooltip', () => {
+  beforeEach(() => {
+    isFocusVisible.mockReset();
+  });
 
-      await wrapper.find('button, a').trigger('focus');
+  it('shows the tooltip on keyboard focus', async () => {
+    isFocusVisible.mockReturnValue(true);
+    const wrapper = mountButton();
 
-      expect(isTooltipVisible(wrapper)).toBe(true);
-    });
+    await wrapper.find('button, a').trigger('focus');
 
-    it('does not show the tooltip on mouse focus', async () => {
-      isFocusVisible.mockReturnValue(false);
-      const wrapper = mountButton();
+    expect(isTooltipVisible(wrapper)).toBe(true);
+  });
 
-      await wrapper.find('button, a').trigger('focus');
+  it('does not show the tooltip on mouse focus', async () => {
+    isFocusVisible.mockReturnValue(false);
+    const wrapper = mountButton();
 
-      expect(isTooltipVisible(wrapper)).toBe(false);
-    });
+    await wrapper.find('button, a').trigger('focus');
 
-    it('keeps the tooltip shown when a hovered button is clicked', async () => {
-      isFocusVisible.mockReturnValue(false);
-      const wrapper = mountButton();
-      const button = wrapper.find('button, a');
+    expect(isTooltipVisible(wrapper)).toBe(false);
+  });
 
-      await button.trigger('mouseenter');
-      await button.trigger('focus');
+  it('keeps the tooltip shown when a hovered button is clicked', async () => {
+    isFocusVisible.mockReturnValue(false);
+    const wrapper = mountButton();
+    const button = wrapper.find('button, a');
 
-      expect(isTooltipVisible(wrapper)).toBe(true);
+    await button.trigger('mouseenter');
+    await button.trigger('focus');
 
-      await button.trigger('mouseleave');
+    expect(isTooltipVisible(wrapper)).toBe(true);
 
-      expect(isTooltipVisible(wrapper)).toBe(false);
-    });
+    await button.trigger('mouseleave');
 
-    it('hides the tooltip on blur', async () => {
-      isFocusVisible.mockReturnValue(true);
-      const wrapper = mountButton();
-      const button = wrapper.find('button, a');
+    expect(isTooltipVisible(wrapper)).toBe(false);
+  });
 
-      await button.trigger('focus');
-      await button.trigger('blur');
+  it('hides the tooltip on blur', async () => {
+    isFocusVisible.mockReturnValue(true);
+    const wrapper = mountButton();
+    const button = wrapper.find('button, a');
 
-      expect(isTooltipVisible(wrapper)).toBe(false);
-    });
-  },
-);
+    await button.trigger('focus');
+    await button.trigger('blur');
+
+    expect(isTooltipVisible(wrapper)).toBe(false);
+  });
+});

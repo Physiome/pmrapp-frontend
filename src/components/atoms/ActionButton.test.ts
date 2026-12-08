@@ -23,7 +23,7 @@ describe.each([
     label: 'link',
     mountButton: () => mount(ActionButton, { props: { tooltip: 'Open', href: '#' } }),
   },
-])('ActionButton tooltip ()', ({ mountButton }) => {
+])('ActionButton tooltip ($label)', ({ mountButton }) => {
   beforeEach(() => {
     isFocusVisible.mockReset();
   });
