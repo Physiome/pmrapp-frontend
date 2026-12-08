@@ -171,7 +171,10 @@ describe('SearchSuggestions', () => {
   });
 
   it('includes clear all button in tab navigation', async () => {
+    // The real Chip is used, because the Tab rotation looks for the close button inside it.
+    // Attached to the document so that focus() moves document.activeElement.
     const wrapper = mount(SearchSuggestions, {
+      attachTo: document.body,
       props: {
         isSuggestionsVisible: true,
         searchInput: '',
@@ -181,24 +184,37 @@ describe('SearchSuggestions', () => {
         stubs: {
           SearchField: SearchFieldStub,
           TermButton: TermButtonStub,
-          Chip: ChipStub,
         },
       },
     });
 
     await nextTick();
 
+    const chipCloseButton = wrapper.find('button[aria-label="Remove Alpha term"]');
     const clearAllButton = wrapper.find('button[aria-label="Clear all filters"]');
+    expect(chipCloseButton.exists()).toBe(true);
     expect(clearAllButton.exists()).toBe(true);
 
-    clearAllButton.element.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }),
-    );
-    await nextTick();
+    const pressTab = async (target: Element, shiftKey = false) => {
+      target.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true }),
+      );
+      await nextTick();
+    };
 
-    // The global :focus-visible outline must not be suppressed.
-    expect(clearAllButton.classes()).not.toContain('focus:outline-none');
-    expect(clearAllButton.classes()).not.toContain('focus-visible:outline-none');
+    // Tab moves from the chip to the clear all button.
+    await pressTab(chipCloseButton.element);
+    expect(document.activeElement).toBe(clearAllButton.element);
+
+    // Shift+Tab moves back to the chip.
+    await pressTab(clearAllButton.element, true);
+    expect(document.activeElement).toBe(chipCloseButton.element);
+
+    // Tab moves on from the clear all button to the first search term.
+    await pressTab(clearAllButton.element);
+    expect(document.activeElement).toBe(wrapper.find('.term-button').element);
+
+    wrapper.unmount();
   });
 
   it('preserves the filter input when the search input prop changes', async () => {
