@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { type RouteLocationRaw, useRoute } from 'vue-router';
 import Tooltip from '@/components/atoms/Tooltip.vue';
 import { trackButtonClick } from '@/utils/analytics';
@@ -55,6 +55,22 @@ const handleClick = (event: Event) => {
   });
 };
 
+// Links styled as buttons respond to Space like real buttons do.
+// Without this, Space scrolls the page, because browsers only activate links with Enter.
+// The `link` variant looks like a text link, so it keeps link behaviour.
+const isButtonStyledLink = computed(() => props.variant !== 'link');
+
+const handleSpaceKey = (event: KeyboardEvent) => {
+  if (!isButtonStyledLink.value) return;
+
+  event.preventDefault();
+
+  // Like a button, ignore the repeats from a held key, so one press opens one tab or download.
+  if (event.repeat) return;
+
+  (event.currentTarget as HTMLElement).click();
+};
+
 const disabledClasses = {
   primary: 'disabled:opacity-60 disabled:cursor-not-allowed',
   secondary: 'disabled:opacity-60 disabled:cursor-not-allowed',
@@ -101,6 +117,7 @@ const buttonClasses = 'inline-flex items-center justify-center gap-2 cursor-poin
     :target="target"
     :rel="rel"
     @click="handleClick"
+    @keydown.space="handleSpaceKey"
     @mouseenter="isHovered = true"
     @mouseleave="isHovered = false"
     @focus="handleFocus"
@@ -114,6 +131,7 @@ const buttonClasses = 'inline-flex items-center justify-center gap-2 cursor-poin
     :to="to"
     :class="[variantClasses[variant], sizeClasses[size], buttonClasses, customClasses]"
     @click="handleClick"
+    @keydown.space="handleSpaceKey"
   >
     <slot />
   </RouterLink>

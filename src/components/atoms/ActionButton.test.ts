@@ -1,4 +1,4 @@
-import { mount, type VueWrapper } from '@vue/test-utils';
+import { mount, RouterLinkStub, type VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ActionButton from '@/components/atoms/ActionButton.vue';
 import Tooltip from '@/components/atoms/Tooltip.vue';
@@ -70,5 +70,55 @@ describe.each([
     await button.trigger('blur');
 
     expect(isTooltipVisible(wrapper)).toBe(false);
+  });
+});
+
+describe('ActionButton Space key on links', () => {
+  // Dispatches Space on the link and reports whether it was clicked and the scroll prevented.
+  const pressSpace = (wrapper: VueWrapper, repeat = false) => {
+    const link = wrapper.find('a').element;
+    const onClick = vi.fn((event: Event) => event.preventDefault());
+    link.addEventListener('click', onClick);
+
+    const event = new KeyboardEvent('keydown', {
+      key: ' ',
+      code: 'Space',
+      repeat,
+      bubbles: true,
+      cancelable: true,
+    });
+    link.dispatchEvent(event);
+
+    return { clicked: onClick.mock.calls.length, scrollPrevented: event.defaultPrevented };
+  };
+
+  it.each(['icon', 'primary', 'secondary'] as const)(
+    'activates an href link with the %s variant on Space instead of scrolling',
+    (variant) => {
+      const wrapper = mount(ActionButton, { props: { href: '#', variant } });
+
+      expect(pressSpace(wrapper)).toEqual({ clicked: 1, scrollPrevented: true });
+    },
+  );
+
+  it('activates a button-styled router link with Space', () => {
+    const wrapper = mount(ActionButton, {
+      props: { to: '/exposure', variant: 'primary' },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    });
+
+    expect(pressSpace(wrapper)).toEqual({ clicked: 1, scrollPrevented: true });
+  });
+
+  it('ignores repeats from a held Space key', () => {
+    const wrapper = mount(ActionButton, { props: { href: '#', variant: 'icon' } });
+
+    expect(pressSpace(wrapper, true)).toEqual({ clicked: 0, scrollPrevented: true });
+  });
+
+  it('keeps link behaviour for the link variant', () => {
+    const wrapper = mount(ActionButton, { props: { href: '#', variant: 'link' } });
+
+    expect(pressSpace(wrapper)).toEqual({ clicked: 0, scrollPrevented: false });
   });
 });
