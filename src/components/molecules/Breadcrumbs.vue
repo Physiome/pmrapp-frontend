@@ -34,9 +34,6 @@ const expand = async () => {
   listRef.value?.querySelector<HTMLElement>('[data-index="1"] a')?.focus();
 };
 
-const focusClasses =
-  'rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
-
 const shrinkClasses = (item: BreadcrumbItem, index: number) => {
   if (item.loading) return 'shrink-0';
   // The current page shrinks least so it stays readable.
@@ -78,8 +75,7 @@ watch(trailKey, () => {
           />
           <button
             type="button"
-            class="text-link text-link-primary px-1 py-1 leading-none"
-            :class="focusClasses"
+            class="text-link text-link-primary rounded-sm px-1 py-1 leading-none"
             :aria-label="`Show ${hiddenCount} more breadcrumb ${hiddenCount === 1 ? 'item' : 'items'}`"
             :aria-expanded="isExpanded"
             @click="expand"
@@ -119,8 +115,7 @@ watch(trailKey, () => {
           <RouterLink
             v-else
             :to="item.to"
-            class="text-link text-link-primary block truncate"
-            :class="focusClasses"
+            class="text-link text-link-primary rounded-sm block truncate"
             :title="item.label"
           >
             {{ item.label }}

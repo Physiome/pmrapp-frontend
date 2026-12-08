@@ -43,6 +43,25 @@
     color: var(--foreground);
     background-color: var(--background);
   }
+
+  /*
+   One keyboard focus indicator for the whole app.
+   :focus-visible hides it after mouse clicks on buttons and links,
+   and an outline (unlike a ring) survives forced-colours mode.
+  */
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  /*
+   Give every element the focus colour up front.
+   Otherwise colour transitions fade the outline in from the text colour,
+   which shows as a dark outline briefly turning red.
+  */
+  * {
+    outline-color: var(--primary);
+  }
 }
 
 @layer utilities {

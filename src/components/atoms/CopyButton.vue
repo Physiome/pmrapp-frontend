@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue';
-import Tooltip from '@/components/atoms/Tooltip.vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
+import ActionButton from '@/components/atoms/ActionButton.vue';
 import CopyIcon from '@/components/icons/CopyIcon.vue';
 
 const props = defineProps<{
@@ -11,16 +11,10 @@ const props = defineProps<{
 }>();
 
 const isCopied = ref(false);
-const isHovered = ref(false);
-const buttonRef = ref<HTMLElement | null>(null);
 let copiedTimer: ReturnType<typeof setTimeout> | null = null;
 
-const buttonClasses = [
-  'relative p-2 rounded transition-colors',
-  'text-gray-700 dark:text-gray-300 ',
-  'hover:enabled:bg-gray-100 dark:hover:enabled:bg-gray-700',
-  'cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
-];
+// Shown as the tooltip and accessible name; "Copied!" for a short time after copying.
+const label = computed(() => (isCopied.value ? 'Copied!' : props.title || 'Copy'));
 
 const handleCopy = async () => {
   if (props.withHtml) {
@@ -87,21 +81,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <button
-    type="button"
-    ref="buttonRef"
+  <ActionButton
+    variant="icon"
+    size="sm"
     :disabled="props.disabled"
+    :tooltip="label"
+    :tooltip-open="isCopied"
+    :aria-label="label"
     @click="handleCopy"
-    :class="buttonClasses"
-    :aria-label="isCopied ? 'Copied!' : title || 'Copy'"
-    @mouseenter="isHovered = true"
-    @mouseleave="isHovered = false"
-    @focus="isHovered = true"
-    @blur="isHovered = false"
   >
     <CopyIcon class="w-4 h-4" />
-    <Tooltip :visible="(isHovered || isCopied) && !props.disabled" :anchor-el="buttonRef">
-      {{ isCopied ? 'Copied!' : title || 'Copy' }}
-    </Tooltip>
-  </button>
+  </ActionButton>
 </template>

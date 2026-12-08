@@ -60,7 +60,8 @@ const filename = computed(() => {
 const workspaceStore = useWorkspaceStore();
 
 const tabButtonClasses = {
-  base: 'flex items-center gap-1.5 px-3 h-full transition-colors',
+  // Inset focus outline, because the tab group's overflow-hidden would clip an outer one.
+  base: 'flex items-center gap-1.5 px-3 h-full transition-colors focus-visible:-outline-offset-2',
   active: 'text-gray-900 dark:text-gray-100 bg-gray-200 dark:bg-gray-700 z-0',
   inactive: 'text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-900 cursor-pointer z-1',
   hover: 'hover:text-gray-700 dark:hover:text-gray-200',

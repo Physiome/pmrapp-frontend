@@ -15,7 +15,6 @@ const buttonBaseClass = [
   'text-xs md:text-sm',
   'transition-colors',
   'relative',
-  'focus:outline-none',
   'transition duration-200 ease-linear',
 ].join(' ');
 
