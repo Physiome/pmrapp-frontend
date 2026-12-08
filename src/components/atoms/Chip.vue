@@ -36,7 +36,8 @@ const closeButtonClasses = [
   'rounded-full',
   'bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600',
   'cursor-pointer',
-  'opacity-50 group-hover/chip:opacity-100',
+  // Full opacity on keyboard focus too, so the button and its focus outline aren't faded.
+  'opacity-50 group-hover/chip:opacity-100 focus-visible:opacity-100',
   transitionClasses,
 ].join(' ');
 
