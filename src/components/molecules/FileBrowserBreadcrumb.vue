@@ -19,9 +19,13 @@ const linkTo = (path: string) =>
 </script>
 
 <template>
+  <!--
+   overflow-hidden truncates long paths. The padding (cancelled by the negative margin) leaves
+   room inside it for the 2px focus outline and its 2px offset, which would otherwise be clipped.
+  -->
   <nav
     aria-label="File path"
-    class="flex items-center gap-1 text-sm min-w-0 flex-1 overflow-hidden"
+    class="flex items-center gap-1 text-sm min-w-0 flex-1 overflow-hidden p-1 -m-1"
   >
     <button
       v-if="props.onPathChange"
