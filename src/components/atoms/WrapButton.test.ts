@@ -7,6 +7,15 @@ const { isFocusVisible } = vi.hoisted(() => ({ isFocusVisible: vi.fn() }));
 
 vi.mock('@/utils/focus', () => ({ isFocusVisible }));
 
+// The button is rendered by ActionButton, which uses the route and analytics.
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ path: '/' }),
+}));
+
+vi.mock('@/utils/analytics', () => ({
+  trackButtonClick: vi.fn(),
+}));
+
 const isTooltipVisible = (wrapper: VueWrapper) => wrapper.findComponent(Tooltip).props('visible');
 
 const mountButton = () => mount(WrapButton);
@@ -58,5 +67,34 @@ describe('WrapButton tooltip', () => {
     await button.trigger('blur');
 
     expect(isTooltipVisible(wrapper)).toBe(false);
+  });
+});
+
+describe('WrapButton state', () => {
+  it('labels the button by what it does next', () => {
+    expect(mount(WrapButton).find('button').attributes('aria-label')).toBe('Wrap words');
+    expect(
+      mount(WrapButton, { props: { active: true } })
+        .find('button')
+        .attributes('aria-label'),
+    ).toBe('Unwrap words');
+  });
+
+  it('shows the active state', () => {
+    expect(mount(WrapButton).find('button').classes()).not.toContain('bg-gray-100');
+    expect(
+      mount(WrapButton, { props: { active: true } })
+        .find('button')
+        .classes(),
+    ).toContain('bg-gray-100');
+  });
+
+  it('passes clicks to the parent', async () => {
+    const onClick = vi.fn();
+    const wrapper = mount(WrapButton, { attrs: { onClick } });
+
+    await wrapper.find('button').trigger('click');
+
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 });

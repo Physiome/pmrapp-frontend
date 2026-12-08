@@ -20,6 +20,8 @@ interface Props {
   target?: string;
   rel?: string;
   tooltip?: string;
+  // Keeps the tooltip shown without hover or focus, e.g. for feedback such as "Copied!".
+  tooltipOpen?: boolean;
   customClasses?: string;
 }
 
@@ -38,15 +40,28 @@ const route = useRoute();
 const buttonEl = ref<HTMLElement | null>(null);
 const isHovered = ref(false);
 
-// Show the tooltip for keyboard focus only, not after a mouse click (which would leave it open).
+const isTooltipVisible = computed(() => !props.disabled && (isHovered.value || props.tooltipOpen));
+
+// Shared by the link and button elements. The tooltip shows on hover, and on keyboard focus only,
+// not after a mouse click (which would leave it open).
+const showTooltip = () => {
+  isHovered.value = true;
+};
+
+const hideTooltip = () => {
+  isHovered.value = false;
+};
+
 const handleFocus = (event: FocusEvent) => {
   if (isFocusVisible(event)) {
-    isHovered.value = true;
+    showTooltip();
   }
 };
 
 const handleClick = (event: Event) => {
-  const buttonText = (event.currentTarget as HTMLElement)?.textContent?.trim() || '';
+  const target = event.currentTarget as HTMLElement | null;
+  // Icon-only buttons have no text, so fall back to their accessible name.
+  const buttonText = target?.textContent?.trim() || target?.getAttribute('aria-label') || '';
 
   trackButtonClick({
     button_name: buttonText,
@@ -89,7 +104,7 @@ const variantClasses = {
   primary: `px-3 py-1 rounded border border-primary bg-primary text-white hover:opacity-90 ${transitionClasses}`,
   secondary: `px-3 py-1 rounded border text-link ${transitionClasses} ${secondaryLightModeClasses} ${secondaryDarkModeClasses}`,
   link: `text-primary hover:text-primary-hover ${transitionClasses}`,
-  icon: `p-2 rounded text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 ${transitionClasses}`,
+  icon: `p-2 rounded text-gray-700 dark:text-gray-300 hover:not-disabled:bg-gray-100 dark:hover:not-disabled:bg-gray-700 ${transitionClasses}`,
 };
 
 const sizeClasses = {
@@ -118,13 +133,15 @@ const buttonClasses = 'inline-flex items-center justify-center gap-2 cursor-poin
     :rel="rel"
     @click="handleClick"
     @keydown.space="handleSpaceKey"
-    @mouseenter="isHovered = true"
-    @mouseleave="isHovered = false"
+    @mouseenter="showTooltip"
+    @mouseleave="hideTooltip"
     @focus="handleFocus"
-    @blur="isHovered = false"
+    @blur="hideTooltip"
   >
     <slot />
-    <Tooltip v-if="tooltip" :visible="isHovered" :anchor-el="buttonEl">{{ tooltip }}</Tooltip>
+    <Tooltip v-if="tooltip" :visible="isTooltipVisible" :anchor-el="buttonEl">{{
+      tooltip
+    }}</Tooltip>
   </a>
   <RouterLink
     v-else-if="to"
@@ -148,12 +165,14 @@ const buttonClasses = 'inline-flex items-center justify-center gap-2 cursor-poin
     :type="type"
     :disabled="disabled"
     @click="handleClick"
-    @mouseenter="isHovered = true"
-    @mouseleave="isHovered = false"
+    @mouseenter="showTooltip"
+    @mouseleave="hideTooltip"
     @focus="handleFocus"
-    @blur="isHovered = false"
+    @blur="hideTooltip"
   >
     <slot />
-    <Tooltip v-if="tooltip" :visible="isHovered" :anchor-el="buttonEl">{{ tooltip }}</Tooltip>
+    <Tooltip v-if="tooltip" :visible="isTooltipVisible" :anchor-el="buttonEl">{{
+      tooltip
+    }}</Tooltip>
   </button>
 </template>

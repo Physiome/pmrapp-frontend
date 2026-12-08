@@ -11,9 +11,9 @@ vi.mock('vue-router', () => ({
   useRoute: () => ({ path: '/' }),
 }));
 
-vi.mock('@/utils/analytics', () => ({
-  trackButtonClick: vi.fn(),
-}));
+const { trackButtonClick } = vi.hoisted(() => ({ trackButtonClick: vi.fn() }));
+
+vi.mock('@/utils/analytics', () => ({ trackButtonClick }));
 
 const isTooltipVisible = (wrapper: VueWrapper) => wrapper.findComponent(Tooltip).props('visible');
 
@@ -120,5 +120,41 @@ describe('ActionButton Space key on links', () => {
     const wrapper = mount(ActionButton, { props: { href: '#', variant: 'link' } });
 
     expect(pressSpace(wrapper)).toEqual({ clicked: 0, scrollPrevented: false });
+  });
+});
+
+describe('ActionButton tooltip state and tracking', () => {
+  beforeEach(() => {
+    isFocusVisible.mockReset();
+    trackButtonClick.mockReset();
+  });
+
+  it('keeps the tooltip shown with tooltipOpen', () => {
+    const wrapper = mount(ActionButton, { props: { tooltip: 'Copied!', tooltipOpen: true } });
+
+    expect(isTooltipVisible(wrapper)).toBe(true);
+  });
+
+  it('does not show the tooltip when disabled', async () => {
+    const wrapper = mount(ActionButton, {
+      props: { tooltip: 'Download', disabled: true, tooltipOpen: true },
+    });
+
+    await wrapper.find('button').trigger('mouseenter');
+
+    expect(isTooltipVisible(wrapper)).toBe(false);
+  });
+
+  it('tracks an icon-only button by its accessible name', async () => {
+    const wrapper = mount(ActionButton, {
+      props: { variant: 'icon' },
+      attrs: { 'aria-label': 'Copy code' },
+    });
+
+    await wrapper.find('button').trigger('click');
+
+    expect(trackButtonClick).toHaveBeenCalledWith(
+      expect.objectContaining({ button_name: 'Copy code' }),
+    );
   });
 });
