@@ -121,7 +121,7 @@ onUnmounted(() => {
               v-for="option in group.options"
               :key="option.value"
               role="menuitem"
-              class="w-full text-left px-3 py-2 text-sm cursor-pointer text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2 transition-colors"
+              class="w-full text-left px-3 py-2 text-sm cursor-pointer text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2 transition-colors focus-visible:-outline-offset-2"
               :class="{
                 'bg-gray-100 dark:bg-gray-700': isOptionSelected(option),
               }"

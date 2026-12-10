@@ -125,7 +125,8 @@ const searchButtonClass = computed(() => {
     'border-l border-gray-200 dark:border-gray-700',
     'bg-gray-200 dark:bg-gray-700',
     'transition duration-200 ease-linear',
-    'focus-visible:ring-2 focus-visible:ring-primary focus:outline-none',
+    // Inset, because the bar's overflow-hidden would clip an outer outline.
+    'focus-visible:-outline-offset-2',
   ];
 
   if (hasValues.value) {

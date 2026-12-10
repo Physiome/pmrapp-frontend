@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { isFocusVisible } from '@/utils/focus';
 
 const props = withDefaults(
   defineProps<{
@@ -94,6 +95,14 @@ const show = () => {
   }
 };
 
+// Show for keyboard focus only. After a mouse click the trigger keeps focus, and the browser
+// fires focus again when the window regains it, which would reopen the popover.
+const handleFocusIn = (event: FocusEvent) => {
+  if (isFocusVisible(event)) {
+    show();
+  }
+};
+
 const hide = () => {
   hideTimer = setTimeout(() => {
     active.value = false;
@@ -133,7 +142,7 @@ onBeforeUnmount(() => {
     class="inline-flex"
     @mouseenter="show"
     @mouseleave="hide"
-    @focusin="show"
+    @focusin="handleFocusIn"
     @focusout="hide"
   >
     <slot name="trigger" />

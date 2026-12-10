@@ -221,7 +221,7 @@ defineExpose({
       <ActionButton
         variant="secondary"
         size="lg"
-        class="focus-visible:ring-2 focus-visible:ring-primary focus:outline-none relative"
+        class="relative"
         aria-label="Advanced Search"
         :aria-expanded="showAdvancedSearch"
         @click="toggleAdvancedSearch"

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { type RouteLocationRaw, useRoute } from 'vue-router';
 import Tooltip from '@/components/atoms/Tooltip.vue';
 import { trackButtonClick } from '@/utils/analytics';
+import { isFocusVisible } from '@/utils/focus';
 
 type ButtonVariant = 'primary' | 'secondary' | 'link' | 'icon';
 type ButtonSize = 'sm' | 'md' | 'lg';
@@ -19,6 +20,8 @@ interface Props {
   target?: string;
   rel?: string;
   tooltip?: string;
+  // Keeps the tooltip shown without hover or focus, e.g. for feedback such as "Copied!".
+  tooltipOpen?: boolean;
   customClasses?: string;
 }
 
@@ -37,14 +40,50 @@ const route = useRoute();
 const buttonEl = ref<HTMLElement | null>(null);
 const isHovered = ref(false);
 
+const isTooltipVisible = computed(() => !props.disabled && (isHovered.value || props.tooltipOpen));
+
+// Shared by the link and button elements. The tooltip shows on hover, and on keyboard focus only,
+// not after a mouse click (which would leave it open).
+const showTooltip = () => {
+  isHovered.value = true;
+};
+
+const hideTooltip = () => {
+  isHovered.value = false;
+};
+
+const handleFocus = (event: FocusEvent) => {
+  if (isFocusVisible(event)) {
+    showTooltip();
+  }
+};
+
 const handleClick = (event: Event) => {
-  const buttonText = (event.currentTarget as HTMLElement)?.textContent?.trim() || '';
+  const target = event.currentTarget as HTMLElement | null;
+  // Icon-only buttons have no text, so fall back to their accessible name.
+  const buttonText = target?.textContent?.trim() || target?.getAttribute('aria-label') || '';
 
   trackButtonClick({
     button_name: buttonText,
     content_section: props.contentSection,
     link_category: route.path,
   });
+};
+
+// Links styled as buttons respond to Space like real buttons do.
+// Without this, Space scrolls the page, because browsers only activate links with Enter.
+// The `link` variant looks like a text link, so it keeps link behaviour.
+const isButtonStyledLink = computed(() => props.variant !== 'link');
+
+const handleSpaceKey = (event: KeyboardEvent) => {
+  if (!isButtonStyledLink.value) return;
+
+  event.preventDefault();
+
+  // Like a button, ignore the repeats from a held key, so one press opens one tab or download.
+  if (event.repeat) return;
+
+  (event.currentTarget as HTMLElement).click();
 };
 
 const disabledClasses = {
@@ -65,7 +104,7 @@ const variantClasses = {
   primary: `px-3 py-1 rounded border border-primary bg-primary text-white hover:opacity-90 ${transitionClasses}`,
   secondary: `px-3 py-1 rounded border text-link ${transitionClasses} ${secondaryLightModeClasses} ${secondaryDarkModeClasses}`,
   link: `text-primary hover:text-primary-hover ${transitionClasses}`,
-  icon: `p-2 rounded text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 ${transitionClasses}`,
+  icon: `p-2 rounded text-gray-700 dark:text-gray-300 hover:not-disabled:bg-gray-100 dark:hover:not-disabled:bg-gray-700 ${transitionClasses}`,
 };
 
 const sizeClasses = {
@@ -74,8 +113,7 @@ const sizeClasses = {
   lg: 'text-base px-4 py-2 rounded-lg',
 };
 
-const buttonClasses =
-  'inline-flex items-center justify-center gap-2 cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary';
+const buttonClasses = 'inline-flex items-center justify-center gap-2 cursor-pointer';
 </script>
 
 <template>
@@ -94,19 +132,23 @@ const buttonClasses =
     :target="target"
     :rel="rel"
     @click="handleClick"
-    @mouseenter="isHovered = true"
-    @mouseleave="isHovered = false"
-    @focus="isHovered = true"
-    @blur="isHovered = false"
+    @keydown.space="handleSpaceKey"
+    @mouseenter="showTooltip"
+    @mouseleave="hideTooltip"
+    @focus="handleFocus"
+    @blur="hideTooltip"
   >
     <slot />
-    <Tooltip v-if="tooltip" :visible="isHovered" :anchor-el="buttonEl">{{ tooltip }}</Tooltip>
+    <Tooltip v-if="tooltip" :visible="isTooltipVisible" :anchor-el="buttonEl">{{
+      tooltip
+    }}</Tooltip>
   </a>
   <RouterLink
     v-else-if="to"
     :to="to"
     :class="[variantClasses[variant], sizeClasses[size], buttonClasses, customClasses]"
     @click="handleClick"
+    @keydown.space="handleSpaceKey"
   >
     <slot />
   </RouterLink>
@@ -123,12 +165,14 @@ const buttonClasses =
     :type="type"
     :disabled="disabled"
     @click="handleClick"
-    @mouseenter="isHovered = true"
-    @mouseleave="isHovered = false"
-    @focus="isHovered = true"
-    @blur="isHovered = false"
+    @mouseenter="showTooltip"
+    @mouseleave="hideTooltip"
+    @focus="handleFocus"
+    @blur="hideTooltip"
   >
     <slot />
-    <Tooltip v-if="tooltip" :visible="isHovered" :anchor-el="buttonEl">{{ tooltip }}</Tooltip>
+    <Tooltip v-if="tooltip" :visible="isTooltipVisible" :anchor-el="buttonEl">{{
+      tooltip
+    }}</Tooltip>
   </button>
 </template>

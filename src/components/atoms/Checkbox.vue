@@ -24,7 +24,7 @@ const toggle = () => {
   <!-- biome-ignore-start lint/a11y/useSemanticElements: custom checkbox control; the label is the click area and role/aria-checked/keyboard handlers provide the semantics -->
   <!-- biome-ignore-start lint/a11y/noNoninteractiveElementToInteractiveRole: custom checkbox control; the label is the click area and role/aria-checked/keyboard handlers provide the semantics -->
   <label
-    class="group inline-flex cursor-pointer items-center gap-2 select-none focus:outline-none"
+    class="group inline-flex cursor-pointer items-center gap-2 select-none focus-visible:outline-none"
     :class="{ 'opacity-50 cursor-not-allowed': disabled }"
     role="checkbox"
     :aria-checked="modelValue"
@@ -34,14 +34,14 @@ const toggle = () => {
     @keydown.enter.prevent="toggle"
   >
     <span
-      class="relative inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-all duration-200 ease-linear"
+      class="relative inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-colors duration-200 ease-linear"
       :class="[
         modelValue
           ? 'bg-primary border-primary'
           : 'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600',
         !disabled && 'group-hover:border-primary dark:group-hover:border-primary',
         !disabled &&
-          'group-focus-visible:ring-2 group-focus-visible:ring-primary group-focus-visible:ring-offset-2 dark:group-focus-visible:ring-offset-gray-900',
+          'group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-primary',
       ]"
     >
       <!-- Checkmark icon -->

@@ -31,11 +31,7 @@ const menuDividerClasses = [
 ];
 
 const accountButtonClasses = computed(() => {
-  const buttonClasses = [
-    'rounded-full ml-2',
-    'bg-gray-100 dark:bg-gray-700',
-    'outline-none! focus:ring-0!',
-  ];
+  const buttonClasses = ['rounded-full ml-2', 'bg-gray-100 dark:bg-gray-700'];
 
   if (authStore.avatarUrl) {
     buttonClasses.push('block! p-0!');
@@ -172,7 +168,7 @@ onUnmounted(() => {
         <li :class="menuDividerClasses">
           <RouterLink
             to="/profile"
-            class="flex items-center w-full cursor-pointer px-4 py-3 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+            class="flex items-center w-full cursor-pointer px-4 py-3 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors focus-visible:-outline-offset-2"
             role="menuitem"
           >
             <UserIcon class="w-4 h-4 shrink-0 mr-2" />
@@ -183,7 +179,7 @@ onUnmounted(() => {
           <button
             type="button"
             @click="confirmLogout"
-            class="flex items-center w-full cursor-pointer px-4 py-3 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+            class="flex items-center w-full cursor-pointer px-4 py-3 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors focus-visible:-outline-offset-2"
             role="menuitem"
           >
             <LogoutIcon class="w-4 h-4 shrink-0 mr-2" />
