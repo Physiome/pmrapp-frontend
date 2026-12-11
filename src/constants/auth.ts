@@ -35,6 +35,13 @@ export const AUTH_SESSION_MODE: AuthSessionMode =
   import.meta.env.VITE_AUTH_SESSION_MODE === 'cookie' ? 'cookie' : 'bearer';
 
 /**
+ * How long the session check against `/api/current_user` may take before it is abandoned
+ * and the stored state is kept.
+ * The router waits for this check before showing `/login` and `/profile`.
+ */
+export const SESSION_CHECK_TIMEOUT_MS = 5000;
+
+/**
  * Disables login via `VITE_LOGIN_DISABLED`, hiding the login button
  * and making the login and profile pages inaccessible.
  * If `VITE_LOGIN_DISABLED` is not defined, login is shown by default.

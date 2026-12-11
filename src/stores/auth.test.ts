@@ -1,5 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { SESSION_CHECK_TIMEOUT_MS } from '@/constants/auth';
 import { storeOAuthState } from '@/utils/auth';
 import { useAuthStore } from './auth';
 
@@ -227,7 +228,7 @@ describe('useAuthStore', () => {
 
       await store.syncSession(true);
 
-      expect(mocks.getCurrentUser).toHaveBeenCalledWith('expired-token');
+      expect(mocks.getCurrentUser).toHaveBeenCalledWith('expired-token', expect.any(AbortSignal));
       expect(store.isAuthenticated).toBe(false);
       expect(localStorage.getItem('auth_token')).toBeNull();
     });
@@ -256,6 +257,71 @@ describe('useAuthStore', () => {
       consoleError.mockRestore();
     });
 
+    it('ignores a check that finishes after the user has signed in again', async () => {
+      const store = useAuthStore();
+      store.setAuth('old-token', 'olduser');
+      let resolveCheck: (user: null) => void = () => {};
+      mocks.getCurrentUser.mockReturnValue(
+        new Promise((resolve) => {
+          resolveCheck = resolve;
+        }),
+      );
+
+      const check = store.syncSession(true);
+      // A new sign-in (e.g. the OAuth callback) completes while the old token is being checked.
+      store.setAuth('new-token', 'newuser');
+      resolveCheck(null);
+      await check;
+
+      expect(store.isAuthenticated).toBe(true);
+      expect(store.token).toBe('new-token');
+      expect(localStorage.getItem('auth_token')).toBe('new-token');
+    });
+
+    it('ignores a check that finishes after another tab has changed the session', async () => {
+      const store = useAuthStore();
+      store.setAuth('token', 'testuser');
+      let resolveCheck: (user: ReturnType<typeof currentUser>) => void = () => {};
+      mocks.getCurrentUser.mockReturnValue(
+        new Promise((resolve) => {
+          resolveCheck = resolve;
+        }),
+      );
+
+      const check = store.syncSession(true);
+      // Another tab logs out.
+      localStorage.clear();
+      store.initAuth();
+      resolveCheck(currentUser('testuser'));
+      await check;
+
+      expect(store.isAuthenticated).toBe(false);
+    });
+
+    it('gives up after the timeout and keeps the stored state', async () => {
+      vi.useFakeTimers();
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const store = useAuthStore();
+      store.setAuth('token', 'testuser');
+      // A stalled backend: the request only ends when it is aborted.
+      mocks.getCurrentUser.mockImplementation(
+        (_token: string | null, signal: AbortSignal) =>
+          new Promise((_resolve, reject) => {
+            signal.addEventListener('abort', () => reject(signal.reason));
+          }),
+      );
+
+      const check = store.syncSession(true);
+      await vi.advanceTimersByTimeAsync(SESSION_CHECK_TIMEOUT_MS);
+      await check;
+
+      expect(mocks.getCurrentUser.mock.calls[0]?.[1]?.aborted).toBe(true);
+      expect(store.isAuthenticated).toBe(true);
+      expect(consoleError).toHaveBeenCalled();
+      consoleError.mockRestore();
+      vi.useRealTimers();
+    });
+
     it('restores a cookie session and the provider used to sign in', async () => {
       mocks.sessionMode = 'cookie';
       storeOAuthState('state', 'github');
@@ -264,7 +330,7 @@ describe('useAuthStore', () => {
 
       await store.syncSession();
 
-      expect(mocks.getCurrentUser).toHaveBeenCalledWith(null);
+      expect(mocks.getCurrentUser).toHaveBeenCalledWith(null, expect.any(AbortSignal));
       expect(store.isAuthenticated).toBe(true);
       expect(store.username).toBe('user@example.com');
       expect(store.loginMethod).toBe('github');

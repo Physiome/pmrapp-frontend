@@ -139,6 +139,23 @@ describe('authService', () => {
       expect((init.headers as Record<string, string>).Authorization).toBeUndefined();
     });
 
+    it.each([401, 403])(
+      'returns null when the backend rejects the token with %i',
+      async (status) => {
+        fetchMock.mockResolvedValue(textResponse('"Forbidden"', status));
+        await expect(authService.getCurrentUser('expired-token')).resolves.toBeNull();
+      },
+    );
+
+    it('passes the abort signal to the request', async () => {
+      fetchMock.mockResolvedValue(textResponse('null'));
+      const controller = new AbortController();
+
+      await authService.getCurrentUser('token-1', controller.signal);
+
+      expect(lastRequest().init.signal).toBe(controller.signal);
+    });
+
     it('throws when the request fails', async () => {
       fetchMock.mockResolvedValue(textResponse('', 500));
       await expect(authService.getCurrentUser('token-1')).rejects.toThrow();

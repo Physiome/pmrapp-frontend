@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { AUTH_SESSION_MODE } from '@/constants/auth';
+import { AUTH_SESSION_MODE, SESSION_CHECK_TIMEOUT_MS } from '@/constants/auth';
 import { getAuthService } from '@/services';
 import type { LoginMethod } from '@/types/auth';
 import { consumePendingOAuthProvider } from '@/utils/auth';
@@ -16,6 +16,9 @@ export const useAuthStore = defineStore('auth', () => {
 
   // The in-flight or finished check of the session against the backend.
   let sessionCheck: Promise<void> | null = null;
+  // Increases whenever the user signs in or out,
+  // so that a session check that started before can tell its result is out of date.
+  let authVersion = 0;
 
   /**
    * Stores the signed-in user.
@@ -34,6 +37,7 @@ export const useAuthStore = defineStore('auth', () => {
     email.value = userEmail ?? null;
     avatarUrl.value = avatarUrlParam ?? null;
     isAuthenticated.value = true;
+    authVersion++;
 
     // TEMPORARY: Using localStorage for token persistence
     // so that the login state is shared across all tabs in the same browser.
@@ -63,6 +67,7 @@ export const useAuthStore = defineStore('auth', () => {
     avatarUrl.value = null;
     isAuthenticated.value = false;
     loginMethod.value = null;
+    authVersion++;
 
     // Clear authentication data from localStorage.
     localStorage.removeItem('auth_token');
@@ -74,6 +79,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   function initAuth() {
+    authVersion++;
     const storedToken = localStorage.getItem('auth_token');
     const storedUsername = localStorage.getItem('username');
     // In cookie mode, a GitHub session has no token; the cookie is checked by syncSession().
@@ -104,8 +110,19 @@ export const useAuthStore = defineStore('auth', () => {
       return;
     }
 
+    const checkedVersion = authVersion;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), SESSION_CHECK_TIMEOUT_MS);
+
     try {
-      const user = await getAuthService().getCurrentUser(token.value);
+      const user = await getAuthService().getCurrentUser(token.value, controller.signal);
+
+      // Ignore the result if the user signed in or out while the check was running
+      // (e.g. the OAuth callback or a password login finished first):
+      // it is about the old session.
+      if (authVersion !== checkedVersion) {
+        return;
+      }
 
       if (!user) {
         // The session has expired or was signed out elsewhere.
@@ -123,8 +140,11 @@ export const useAuthStore = defineStore('auth', () => {
         localStorage.setItem('username', user.name);
       }
     } catch (error) {
-      // Keep the stored state if the backend cannot be reached; it is checked again on reload.
+      // Keep the stored state if the backend cannot be reached,
+      // fails or is too slow; it is checked again on reload.
       console.error('Failed to check the session.', error);
+    } finally {
+      clearTimeout(timeout);
     }
   }
 

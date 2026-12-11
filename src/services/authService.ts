@@ -166,14 +166,24 @@ export const authService = {
   },
 
   /**
-   * Gets the signed-in user, or `null` when the session is missing or has expired.
+   * Gets the signed-in user, or `null` when the session is missing, has expired
+   * or the token is rejected (401/403).
+   * Throws on other failures (e.g. 5xx, network errors or when `signal` aborts),
+   * so that callers can keep the stored state.
    * Uses the given token, or the stored one if none is given.
    */
-  async getCurrentUser(token: string | null = getStoredToken()): Promise<CurrentUser | null> {
+  async getCurrentUser(
+    token: string | null = getStoredToken(),
+    signal?: AbortSignal,
+  ): Promise<CurrentUser | null> {
     const response = await fetch(
       `${API_BASE_URL}/api/current_user`,
-      withSession({ method: 'POST' }, token),
+      withSession({ method: 'POST', signal }, token),
     );
+
+    if (response.status === 401 || response.status === 403) {
+      return null;
+    }
 
     if (!response.ok) {
       throw new Error(`Failed to get the current user: ${response.status}`);
