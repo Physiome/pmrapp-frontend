@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { OAUTH_STATE_KEY } from '@/constants/auth';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { OAUTH_PENDING_REQUEST_TTL_MS, OAUTH_STATE_KEY } from '@/constants/auth';
 import {
   buildOAuthAuthoriseUrl,
+  clearPendingOAuthRequest,
   consumePendingOAuthProvider,
   getOAuthProviderByIssuer,
   joinUrl,
@@ -108,6 +109,46 @@ describe('OAuth state', () => {
     expect(validateOAuthState('state-1')).toBeNull();
     sessionStorage.setItem(OAUTH_STATE_KEY, JSON.stringify({ state: 's', provider: 'unknown' }));
     expect(validateOAuthState('s')).toBeNull();
+  });
+
+  describe('expiry', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('accepts a request within its lifetime', () => {
+      storeOAuthState('state-1', 'github');
+      vi.advanceTimersByTime(OAUTH_PENDING_REQUEST_TTL_MS);
+      expect(validateOAuthState('state-1')).toBe('github');
+    });
+
+    it('rejects an expired request, and removes it', () => {
+      storeOAuthState('state-1', 'github');
+      vi.advanceTimersByTime(OAUTH_PENDING_REQUEST_TTL_MS + 1);
+      expect(validateOAuthState('state-1')).toBeNull();
+      expect(sessionStorage.getItem(OAUTH_STATE_KEY)).toBeNull();
+    });
+
+    it('does not return the provider of an expired request', () => {
+      storeOAuthState('state-1', 'github');
+      vi.advanceTimersByTime(OAUTH_PENDING_REQUEST_TTL_MS + 1);
+      expect(consumePendingOAuthProvider()).toBeNull();
+    });
+  });
+
+  it('rejects a stored request without a creation time', () => {
+    sessionStorage.setItem(OAUTH_STATE_KEY, JSON.stringify({ state: 's', provider: 'github' }));
+    expect(validateOAuthState('s')).toBeNull();
+  });
+
+  it('clears the pending request', () => {
+    storeOAuthState('state-1', 'github');
+    clearPendingOAuthRequest();
+    expect(sessionStorage.getItem(OAUTH_STATE_KEY)).toBeNull();
   });
 
   it('consumes the pending provider without checking the state', () => {

@@ -12,7 +12,13 @@ import {
 } from '@/constants/auth';
 import { getAuthService } from '@/services';
 import type { OAuthProviderId } from '@/types/auth';
-import { buildOAuthAuthoriseUrl, generateOAuthState, joinUrl, storeOAuthState } from '@/utils/auth';
+import {
+  buildOAuthAuthoriseUrl,
+  clearPendingOAuthRequest,
+  generateOAuthState,
+  joinUrl,
+  storeOAuthState,
+} from '@/utils/auth';
 
 const PROVIDER: OAuthProviderId = 'github';
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
@@ -34,15 +40,21 @@ watch(
   { immediate: true },
 );
 
-// Reset the button when the user comes back from GitHub with the browser's Back button
-// and the page is restored from the back/forward cache.
+// Reset the button and discard the abandoned request when the user comes back from GitHub
+// with the browser's Back button and the page is restored from the back/forward cache.
 const handlePageShow = (event: PageTransitionEvent) => {
   if (event.persisted) {
     isRedirecting.value = false;
+    clearPendingOAuthRequest();
   }
 };
 
 onMounted(() => {
+  // Being on the login page means no OAuth sign-in is completing,
+  // so discard any request the user abandoned (e.g. by going back from GitHub).
+  // Otherwise, in cookie mode, a session from another sign-in
+  // could later be labelled as a GitHub login.
+  clearPendingOAuthRequest();
   window.addEventListener('pageshow', handlePageShow);
 });
 

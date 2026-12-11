@@ -3,6 +3,13 @@ import type { AuthSessionMode, OAuthProvider, OAuthProviderId } from '@/types/au
 export const OAUTH_STATE_KEY = 'oauth_pending_request';
 
 /**
+ * How long a started OAuth request stays valid.
+ * GitHub's authorisation codes expire after 10 minutes,
+ * so an older request cannot complete and is ignored.
+ */
+export const OAUTH_PENDING_REQUEST_TTL_MS = 10 * 60 * 1000;
+
+/**
  * Supported OAuth2 providers, keyed by the provider identifier
  * used in the backend's `/api/auth/<provider>` endpoint.
  */

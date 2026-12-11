@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OAUTH_STATE_KEY } from '@/constants/auth';
+import { storeOAuthState } from '@/utils/auth';
 import GitHubLogin from './GitHubLogin.vue';
 
 const mocks = vi.hoisted(() => ({
@@ -89,6 +90,28 @@ describe('GitHubLogin', () => {
     expect(url.searchParams.get('redirect_uri')).toMatch(/\/login\/oauth$/);
     expect(url.searchParams.has('state')).toBe(false);
     expect(JSON.parse(sessionStorage.getItem(OAUTH_STATE_KEY) ?? '{}').provider).toBe('github');
+  });
+
+  it('discards an abandoned request when the login page is shown', () => {
+    storeOAuthState('abandoned', 'github');
+    mount(GitHubLogin);
+    expect(sessionStorage.getItem(OAUTH_STATE_KEY)).toBeNull();
+  });
+
+  it('discards the request and re-enables the button when restored from the back/forward cache', async () => {
+    const wrapper = await clickLogin();
+    expect(sessionStorage.getItem(OAUTH_STATE_KEY)).not.toBeNull();
+    expect(wrapper.get('button').attributes('disabled')).toBeDefined();
+
+    // A normal page show (not from the cache) leaves the request alone.
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false }));
+    expect(sessionStorage.getItem(OAUTH_STATE_KEY)).not.toBeNull();
+
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    await flushPromises();
+    expect(sessionStorage.getItem(OAUTH_STATE_KEY)).toBeNull();
+    expect(wrapper.get('button').attributes('disabled')).toBeUndefined();
+    wrapper.unmount();
   });
 
   it('emits an error and re-enables the button when the backend is unavailable', async () => {

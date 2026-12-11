@@ -47,6 +47,8 @@ export interface OAuthProviderConfig {
 export interface PendingOAuthRequest {
   state: string;
   provider: OAuthProviderId;
+  /** When the request was started (milliseconds since the epoch). */
+  createdAt: number;
 }
 
 /** The user returned by the backend's `/api/current_user` endpoint. */

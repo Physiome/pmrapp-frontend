@@ -1,6 +1,10 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SESSION_CHECK_TIMEOUT_MS, SESSION_RECHECK_INTERVAL_MS } from '@/constants/auth';
+import {
+  OAUTH_PENDING_REQUEST_TTL_MS,
+  SESSION_CHECK_TIMEOUT_MS,
+  SESSION_RECHECK_INTERVAL_MS,
+} from '@/constants/auth';
 import { storeOAuthState } from '@/utils/auth';
 import { useAuthStore } from './auth';
 
@@ -319,6 +323,32 @@ describe('useAuthStore', () => {
       expect(store.isAuthenticated).toBe(true);
       expect(consoleError).toHaveBeenCalled();
       consoleError.mockRestore();
+      vi.useRealTimers();
+    });
+
+    it('restores a cookie session without a sign-in method when no OAuth sign-in is pending', async () => {
+      mocks.sessionMode = 'cookie';
+      const store = useAuthStore();
+      mocks.getCurrentUser.mockResolvedValue(currentUser('user@example.com'));
+
+      await store.syncSession();
+
+      expect(store.isAuthenticated).toBe(true);
+      expect(store.loginMethod).toBeNull();
+    });
+
+    it('does not use an expired OAuth request for the sign-in method', async () => {
+      vi.useFakeTimers();
+      mocks.sessionMode = 'cookie';
+      storeOAuthState('state', 'github');
+      vi.advanceTimersByTime(OAUTH_PENDING_REQUEST_TTL_MS + 1);
+      const store = useAuthStore();
+      mocks.getCurrentUser.mockResolvedValue(currentUser('user@example.com'));
+
+      await store.syncSession();
+
+      expect(store.isAuthenticated).toBe(true);
+      expect(store.loginMethod).toBeNull();
       vi.useRealTimers();
     });
 

@@ -1,4 +1,4 @@
-import { OAUTH_PROVIDERS, OAUTH_STATE_KEY } from '@/constants/auth';
+import { OAUTH_PENDING_REQUEST_TTL_MS, OAUTH_PROVIDERS, OAUTH_STATE_KEY } from '@/constants/auth';
 import type { OAuthProviderId, PendingOAuthRequest } from '@/types/auth';
 
 /**
@@ -65,10 +65,23 @@ export const generateOAuthState = (): string => crypto.randomUUID();
  * in sessionStorage before redirecting to the provider.
  */
 export const storeOAuthState = (state: string, provider: OAuthProviderId): void => {
-  const pendingRequest: PendingOAuthRequest = { state, provider };
+  const pendingRequest: PendingOAuthRequest = { state, provider, createdAt: Date.now() };
   sessionStorage.setItem(OAUTH_STATE_KEY, JSON.stringify(pendingRequest));
 };
 
+/**
+ * Removes the OAuth request that is in progress,
+ * e.g. when the user comes back to the login page without completing it.
+ */
+export const clearPendingOAuthRequest = (): void => {
+  sessionStorage.removeItem(OAUTH_STATE_KEY);
+};
+
+/**
+ * Reads the OAuth request that is in progress.
+ * Returns `null` if there is none, if it is malformed,
+ * or if it is older than `OAUTH_PENDING_REQUEST_TTL_MS`.
+ */
 const readPendingOAuthRequest = (): PendingOAuthRequest | null => {
   const stored = sessionStorage.getItem(OAUTH_STATE_KEY);
   if (!stored) return null;
@@ -77,7 +90,14 @@ const readPendingOAuthRequest = (): PendingOAuthRequest | null => {
     const parsed = JSON.parse(stored) as Partial<PendingOAuthRequest>;
     if (typeof parsed.state !== 'string' || typeof parsed.provider !== 'string') return null;
     if (!(parsed.provider in OAUTH_PROVIDERS)) return null;
-    return { state: parsed.state, provider: parsed.provider as OAuthProviderId };
+    if (typeof parsed.createdAt !== 'number') return null;
+    const age = Date.now() - parsed.createdAt;
+    if (age < 0 || age > OAUTH_PENDING_REQUEST_TTL_MS) return null;
+    return {
+      state: parsed.state,
+      provider: parsed.provider as OAuthProviderId,
+      createdAt: parsed.createdAt,
+    };
   } catch {
     return null;
   }
@@ -101,7 +121,7 @@ const constantTimeEquals = (a: string, b: string): boolean => {
  */
 export const consumePendingOAuthProvider = (): OAuthProviderId | null => {
   const pendingRequest = readPendingOAuthRequest();
-  sessionStorage.removeItem(OAUTH_STATE_KEY);
+  clearPendingOAuthRequest();
   return pendingRequest?.provider ?? null;
 };
 
