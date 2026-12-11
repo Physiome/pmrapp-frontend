@@ -1,6 +1,10 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { AUTH_SESSION_MODE, SESSION_CHECK_TIMEOUT_MS } from '@/constants/auth';
+import {
+  AUTH_SESSION_MODE,
+  SESSION_CHECK_TIMEOUT_MS,
+  SESSION_RECHECK_INTERVAL_MS,
+} from '@/constants/auth';
 import { getAuthService } from '@/services';
 import type { LoginMethod } from '@/types/auth';
 import { consumePendingOAuthProvider } from '@/utils/auth';
@@ -16,6 +20,8 @@ export const useAuthStore = defineStore('auth', () => {
 
   // The in-flight or finished check of the session against the backend.
   let sessionCheck: Promise<void> | null = null;
+  // When the latest session check started (milliseconds since the epoch).
+  let lastSessionCheckAt = 0;
   // Increases whenever the user signs in or out,
   // so that a session check that started before can tell its result is out of date.
   let authVersion = 0;
@@ -155,14 +161,22 @@ export const useAuthStore = defineStore('auth', () => {
    */
   function syncSession(force = false): Promise<void> {
     if (!sessionCheck || force) {
+      lastSessionCheckAt = Date.now();
       sessionCheck = checkSession();
     }
     return sessionCheck;
   }
 
-  /** Resolves once the session check started by syncSession() has finished. */
-  function whenSessionChecked(): Promise<void> {
-    return sessionCheck ?? Promise.resolve();
+  /**
+   * Repeats the session check if the latest one started more than `maxAgeMs` ago (or none has
+   * run), so that a session that expired while the tab was open is noticed. Otherwise returns
+   * the latest check, which may still be running.
+   */
+  function syncSessionIfStale(maxAgeMs = SESSION_RECHECK_INTERVAL_MS): Promise<void> {
+    if (sessionCheck && Date.now() - lastSessionCheckAt < maxAgeMs) {
+      return sessionCheck;
+    }
+    return syncSession(true);
   }
 
   return {
@@ -178,6 +192,6 @@ export const useAuthStore = defineStore('auth', () => {
     clearAuth,
     initAuth,
     syncSession,
-    whenSessionChecked,
+    syncSessionIfStale,
   };
 });

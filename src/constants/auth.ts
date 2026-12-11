@@ -42,6 +42,12 @@ export const AUTH_SESSION_MODE: AuthSessionMode =
 export const SESSION_CHECK_TIMEOUT_MS = 5000;
 
 /**
+ * How old the last session check may be before it is repeated when the user returns to the tab
+ * or opens `/login` or `/profile`. The backend gives no expiry time, so the frontend asks again.
+ */
+export const SESSION_RECHECK_INTERVAL_MS = 5 * 60 * 1000;
+
+/**
  * Disables login via `VITE_LOGIN_DISABLED`, hiding the login button
  * and making the login and profile pages inaccessible.
  * If `VITE_LOGIN_DISABLED` is not defined, login is shown by default.

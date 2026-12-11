@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { SESSION_CHECK_TIMEOUT_MS } from '@/constants/auth';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SESSION_CHECK_TIMEOUT_MS, SESSION_RECHECK_INTERVAL_MS } from '@/constants/auth';
 import { storeOAuthState } from '@/utils/auth';
 import { useAuthStore } from './auth';
 
@@ -341,10 +341,69 @@ describe('useAuthStore', () => {
       const store = useAuthStore();
       mocks.getCurrentUser.mockResolvedValue(null);
 
-      await Promise.all([store.syncSession(), store.syncSession(), store.whenSessionChecked()]);
+      await Promise.all([store.syncSession(), store.syncSession(), store.syncSessionIfStale()]);
       expect(mocks.getCurrentUser).toHaveBeenCalledTimes(1);
 
       await store.syncSession(true);
+      expect(mocks.getCurrentUser).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('syncSessionIfStale', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('runs a check when none has run yet', async () => {
+      const store = useAuthStore();
+      store.setAuth('token', 'testuser');
+      mocks.getCurrentUser.mockResolvedValue(currentUser('testuser'));
+
+      await store.syncSessionIfStale();
+
+      expect(mocks.getCurrentUser).toHaveBeenCalledTimes(1);
+    });
+
+    it('reuses a recent check', async () => {
+      const store = useAuthStore();
+      store.setAuth('token', 'testuser');
+      mocks.getCurrentUser.mockResolvedValue(currentUser('testuser'));
+
+      await store.syncSession();
+      await vi.advanceTimersByTimeAsync(SESSION_RECHECK_INTERVAL_MS - 1000);
+      await store.syncSessionIfStale();
+
+      expect(mocks.getCurrentUser).toHaveBeenCalledTimes(1);
+    });
+
+    it('checks again once the last check is old, and clears an expired session', async () => {
+      const store = useAuthStore();
+      store.setAuth('token', 'testuser');
+      mocks.getCurrentUser.mockResolvedValueOnce(currentUser('testuser'));
+
+      await store.syncSession();
+      // The session expires on the backend while the tab stays open.
+      mocks.getCurrentUser.mockResolvedValueOnce(null);
+      await vi.advanceTimersByTimeAsync(SESSION_RECHECK_INTERVAL_MS);
+      await store.syncSessionIfStale();
+
+      expect(mocks.getCurrentUser).toHaveBeenCalledTimes(2);
+      expect(store.isAuthenticated).toBe(false);
+    });
+
+    it('accepts a custom maximum age', async () => {
+      const store = useAuthStore();
+      store.setAuth('token', 'testuser');
+      mocks.getCurrentUser.mockResolvedValue(currentUser('testuser'));
+
+      await store.syncSession();
+      await vi.advanceTimersByTimeAsync(1000);
+      await store.syncSessionIfStale(500);
+
       expect(mocks.getCurrentUser).toHaveBeenCalledTimes(2);
     });
   });

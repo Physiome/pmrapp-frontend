@@ -185,10 +185,11 @@ router.beforeEach(async (to) => {
 
   const authStore = useAuthStore();
 
-  // Wait for the startup session check, so that an expired session is not treated as signed in
+  // Wait for an up-to-date session check (repeated if the last one is old),
+  // so that an expired session is not treated as signed in
   // and a cookie session is recognised before the page is chosen.
-  if (to.meta.requiresAuth || to.name === 'login') {
-    await authStore.whenSessionChecked();
+  if (!LOGIN_DISABLED && (to.meta.requiresAuth || to.name === 'login')) {
+    await authStore.syncSessionIfStale();
   }
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {

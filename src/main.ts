@@ -59,4 +59,16 @@ window.addEventListener('storage', (event) => {
   }
 });
 
+// Re-checks the session when the user returns to the tab,
+// so that a session that expired while the tab was in the background is noticed.
+// Checks at most once every few minutes.
+// This listener persists for the application's lifetime and requires no explicit cleanup.
+if (!LOGIN_DISABLED) {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      void authStore.syncSessionIfStale();
+    }
+  });
+}
+
 app.mount('#app');
