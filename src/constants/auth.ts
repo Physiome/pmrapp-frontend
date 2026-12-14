@@ -77,8 +77,7 @@ export const OAUTH_ERROR_MESSAGES = {
   issuerMismatch:
     'Sign-in could not be verified because the response came from an unexpected provider.',
   missingCode: 'Sign-in could not be completed because the response was incomplete.',
-  providerError: (provider: string, description: string) =>
-    `${provider} sign-in failed. ${description}`,
+  cancelled: (provider: string) => `${provider} sign-in was cancelled.`,
 } as const;
 
 export const LOGOUT_ERROR_MESSAGES = {

@@ -103,18 +103,54 @@ describe('OAuthCallback', () => {
     expect(secondWrapper.get('[role="alert"]').text()).toContain('unexpected provider');
   });
 
-  it('shows the error sent by the provider', async () => {
+  it.each([
+    ['access_denied', 'GitHub sign-in was cancelled.'],
+    ['application_suspended', 'GitHub sign-in is not available right now. Please try again later.'],
+    ['redirect_uri_mismatch', 'GitHub sign-in is not available right now. Please try again later.'],
+    ['something_else', 'GitHub sign-in failed. Please try again.'],
+  ])('shows a fixed message for the provider error %s', async (errorCode, message) => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     storeOAuthState('state-1', 'github');
     visitCallback({
-      error: 'access_denied',
-      error_description: 'The user has denied your application access.',
+      error: errorCode,
+      error_description: 'Text from the provider.',
       state: 'state-1',
     });
 
     const wrapper = await mountCallback();
 
+    expect(wrapper.get('[role="alert"]').text()).toBe(message);
+    expect(wrapper.text()).not.toContain('Text from the provider.');
+    // The provider's text is still logged for debugging.
+    expect(consoleError).toHaveBeenCalledWith(
+      `OAuth error from github: ${errorCode}`,
+      'Text from the provider.',
+    );
+    consoleError.mockRestore();
+  });
+
+  it('does not show text from a crafted error link', async () => {
+    visitCallback({
+      error: 'x',
+      error_description: 'Your account is locked. Call +1-555-0100.',
+    });
+
+    const wrapper = await mountCallback();
+
     expect(wrapper.get('[role="alert"]').text()).toBe(
-      'GitHub sign-in failed. The user has denied your application access.',
+      'Sign-in could not be verified. Please try again.',
+    );
+    expect(wrapper.text()).not.toContain('Your account is locked');
+  });
+
+  it('does not show an error link with a state from another sign-in', async () => {
+    storeOAuthState('state-1', 'github');
+    visitCallback({ error: 'x', error_description: 'Injected text.', state: 'other' });
+
+    const wrapper = await mountCallback();
+
+    expect(wrapper.get('[role="alert"]').text()).toBe(
+      'Sign-in could not be verified. Please try again.',
     );
   });
 
