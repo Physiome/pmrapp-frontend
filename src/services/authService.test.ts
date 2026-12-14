@@ -185,6 +185,53 @@ describe('authService', () => {
     });
   });
 
+  describe('getExtLinks', () => {
+    it('gets the linked accounts with the given token', async () => {
+      const links = { 'https://github.com/login/oauth': ['583231'] };
+      fetchMock.mockResolvedValue(textResponse(JSON.stringify(links)));
+
+      await expect(authService.getExtLinks('token-1')).resolves.toEqual(links);
+
+      const { url, init } = lastRequest();
+      expect(url).toMatch(/\/api\/current_user\/ext_links\/map$/);
+      expect(init.method).toBe('POST');
+      expect((init.headers as Record<string, string>).Authorization).toBe('Bearer token-1');
+    });
+
+    it('throws when the request fails', async () => {
+      fetchMock.mockResolvedValue(textResponse('"Forbidden"', 500));
+      await expect(authService.getExtLinks('token-1')).rejects.toThrow();
+    });
+  });
+
+  describe('unlinkExtLink', () => {
+    it('posts the provider issuer and the external user ID', async () => {
+      localStorage.setItem('auth_token', 'stored-token');
+      fetchMock.mockResolvedValue(textResponse('{}'));
+
+      await authService.unlinkExtLink('github', '583231');
+
+      const { url, init } = lastRequest();
+      expect(url).toMatch(/\/api\/current_user\/ext_links\/unlink$/);
+      expect(init.method).toBe('POST');
+      expect((init.headers as Record<string, string>)['Content-Type']).toBe('application/json');
+      expect((init.headers as Record<string, string>).Authorization).toBe('Bearer stored-token');
+      expect(JSON.parse(init.body as string)).toEqual({
+        ext_provider: 'https://github.com/login/oauth',
+        ext_user_id: '583231',
+      });
+    });
+
+    it('throws a user-facing error when it fails', async () => {
+      fetchMock.mockResolvedValue(textResponse('"Forbidden"', 500));
+      const error = await authService.unlinkExtLink('github', '1').catch((err: unknown) => err);
+      expect(error).toBeInstanceOf(UserFacingError);
+      expect((error as Error).message).toBe(
+        'Failed to disconnect your GitHub account. Please try again.',
+      );
+    });
+  });
+
   describe('logout', () => {
     it('sends the stored token', async () => {
       localStorage.setItem('auth_token', 'stored-token');

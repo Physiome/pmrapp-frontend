@@ -89,6 +89,8 @@ const completeSignIn = async (params: URLSearchParams): Promise<string | null> =
 
     authStore.setAuth(token, user.name);
     authStore.setLoginMethod(expectedProvider);
+    // Load the linked account's avatar and name in the background.
+    void authStore.refreshLinkedAccounts();
     return null;
   } catch (err) {
     return getUserFacingMessage(

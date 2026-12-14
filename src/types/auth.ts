@@ -58,3 +58,26 @@ export interface CurrentUser {
   name: string;
   created_ts: number;
 }
+
+/**
+ * External accounts linked to the current user, from `/api/current_user/ext_links/map`:
+ * a map from the provider's issuer (e.g. `https://github.com/login/oauth`) to the user's IDs
+ * with that provider (for GitHub, the numeric user ID as a string).
+ */
+export type ExtLinkMap = Record<string, string[]>;
+
+/** The fields used from GitHub's public `GET /user/{id}` endpoint. */
+export interface GitHubUser {
+  login: string;
+  name: string | null;
+}
+
+/** The GitHub account linked to the current user. */
+export interface GitHubAccount {
+  /** GitHub's numeric user ID. */
+  id: string;
+  /** The GitHub username, or `null` if it could not be loaded. */
+  login: string | null;
+  /** The GitHub display name, or `null` if not set or not loaded. */
+  name: string | null;
+}

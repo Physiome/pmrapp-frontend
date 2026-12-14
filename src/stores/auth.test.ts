@@ -11,6 +11,8 @@ import { useAuthStore } from './auth';
 const mocks = vi.hoisted(() => ({
   sessionMode: 'bearer' as 'bearer' | 'cookie',
   getCurrentUser: vi.fn(),
+  getExtLinks: vi.fn(),
+  getGitHubUser: vi.fn(),
 }));
 
 vi.mock('@/constants/auth', async (importOriginal) => {
@@ -24,8 +26,14 @@ vi.mock('@/constants/auth', async (importOriginal) => {
 });
 
 vi.mock('@/services', () => ({
-  getAuthService: () => ({ getCurrentUser: mocks.getCurrentUser }),
+  getAuthService: () => ({
+    getCurrentUser: mocks.getCurrentUser,
+    getExtLinks: mocks.getExtLinks,
+  }),
+  getGitHubService: () => ({ getUser: mocks.getGitHubUser }),
 }));
+
+const GITHUB_ISSUER = 'https://github.com/login/oauth';
 
 const currentUser = (name: string) => ({ id: 1, name, created_ts: 0 });
 
@@ -36,6 +44,9 @@ describe('useAuthStore', () => {
     sessionStorage.clear();
     mocks.sessionMode = 'bearer';
     mocks.getCurrentUser.mockReset();
+    mocks.getExtLinks.mockReset();
+    mocks.getExtLinks.mockResolvedValue({});
+    mocks.getGitHubUser.mockReset();
   });
 
   it('initialises with unauthenticated state', () => {
@@ -435,6 +446,164 @@ describe('useAuthStore', () => {
       await store.syncSessionIfStale(500);
 
       expect(mocks.getCurrentUser).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('linked GitHub account', () => {
+    it('loads the linked account, its avatar and its profile', async () => {
+      const store = useAuthStore();
+      store.setAuth('token', 'user@example.com');
+      mocks.getExtLinks.mockResolvedValue({ [GITHUB_ISSUER]: ['583231'] });
+      mocks.getGitHubUser.mockResolvedValue({ login: 'octocat', name: 'The Octocat' });
+
+      await store.refreshLinkedAccounts();
+
+      expect(mocks.getExtLinks).toHaveBeenCalledWith('token');
+      expect(mocks.getGitHubUser).toHaveBeenCalledWith('583231');
+      expect(store.githubUserId).toBe('583231');
+      expect(store.githubLogin).toBe('octocat');
+      expect(store.name).toBe('The Octocat');
+      expect(store.avatarUrl).toBe('https://avatars.githubusercontent.com/u/583231');
+      expect(localStorage.getItem('github_user_id')).toBe('583231');
+      expect(localStorage.getItem('github_login')).toBe('octocat');
+      expect(localStorage.getItem('avatar_url')).toBe(
+        'https://avatars.githubusercontent.com/u/583231',
+      );
+    });
+
+    it('does not call GitHub again when the linked account is already known', async () => {
+      const store = useAuthStore();
+      store.setAuth('token', 'user@example.com');
+      mocks.getExtLinks.mockResolvedValue({ [GITHUB_ISSUER]: ['583231'] });
+      mocks.getGitHubUser.mockResolvedValue({ login: 'octocat', name: null });
+
+      await store.refreshLinkedAccounts();
+      await store.refreshLinkedAccounts();
+
+      expect(mocks.getExtLinks).toHaveBeenCalledTimes(2);
+      expect(mocks.getGitHubUser).toHaveBeenCalledTimes(1);
+    });
+
+    it('still shows the avatar when the GitHub profile cannot be loaded', async () => {
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const store = useAuthStore();
+      store.setAuth('token', 'user@example.com');
+      mocks.getExtLinks.mockResolvedValue({ [GITHUB_ISSUER]: ['583231'] });
+      mocks.getGitHubUser.mockRejectedValue(new Error('rate limited'));
+
+      await store.refreshLinkedAccounts();
+
+      expect(store.githubUserId).toBe('583231');
+      expect(store.githubLogin).toBeNull();
+      expect(store.avatarUrl).toBe('https://avatars.githubusercontent.com/u/583231');
+      consoleError.mockRestore();
+    });
+
+    it('removes the GitHub account when it is no longer linked', async () => {
+      const store = useAuthStore();
+      store.setAuth('token', 'user@example.com');
+      store.setGitHubAccount({ id: '583231', login: 'octocat', name: 'The Octocat' });
+      mocks.getExtLinks.mockResolvedValue({});
+
+      await store.refreshLinkedAccounts();
+
+      expect(store.githubUserId).toBeNull();
+      expect(store.avatarUrl).toBeNull();
+      expect(store.name).toBeNull();
+      expect(localStorage.getItem('github_user_id')).toBeNull();
+    });
+
+    it('ignores the result if the user signed out meanwhile', async () => {
+      const store = useAuthStore();
+      store.setAuth('token', 'user@example.com');
+      let resolveLinks: (links: Record<string, string[]>) => void = () => {};
+      mocks.getExtLinks.mockReturnValue(
+        new Promise((resolve) => {
+          resolveLinks = resolve;
+        }),
+      );
+
+      const refresh = store.refreshLinkedAccounts();
+      store.clearAuth();
+      resolveLinks({ [GITHUB_ISSUER]: ['583231'] });
+      await refresh;
+
+      expect(store.githubUserId).toBeNull();
+      expect(mocks.getGitHubUser).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when signed out', async () => {
+      const store = useAuthStore();
+      await store.refreshLinkedAccounts();
+      expect(mocks.getExtLinks).not.toHaveBeenCalled();
+    });
+
+    it('is refreshed after a successful session check', async () => {
+      const store = useAuthStore();
+      store.setAuth('token', 'user@example.com');
+      mocks.getCurrentUser.mockResolvedValue(currentUser('user@example.com'));
+
+      await store.syncSession(true);
+      await vi.waitFor(() => expect(mocks.getExtLinks).toHaveBeenCalled());
+    });
+
+    it('is restored from localStorage and cleared on sign-out', () => {
+      localStorage.setItem('auth_token', 'token');
+      localStorage.setItem('username', 'user@example.com');
+      localStorage.setItem('github_user_id', '583231');
+      localStorage.setItem('github_login', 'octocat');
+      const store = useAuthStore();
+
+      store.initAuth();
+      expect(store.githubUserId).toBe('583231');
+      expect(store.githubLogin).toBe('octocat');
+
+      store.clearAuth();
+      expect(store.githubUserId).toBeNull();
+      expect(localStorage.getItem('github_user_id')).toBeNull();
+      expect(localStorage.getItem('github_login')).toBeNull();
+    });
+
+    it('is reset by a new sign-in', () => {
+      const store = useAuthStore();
+      store.setAuth('token', 'first@example.com');
+      store.setGitHubAccount({ id: '1', login: 'first', name: null });
+
+      store.setAuth('token-2', 'second@example.com');
+
+      expect(store.githubUserId).toBeNull();
+      expect(localStorage.getItem('github_user_id')).toBeNull();
+    });
+  });
+
+  describe('display fields', () => {
+    it('shows the GitHub username and the login email for a GitHub user', () => {
+      const store = useAuthStore();
+      store.setAuth('token', 'user@example.com');
+      store.setLoginMethod('github');
+      expect(store.displayUsername).toBe('user@example.com');
+      expect(store.displayEmail).toBe('user@example.com');
+
+      store.setGitHubAccount({ id: '583231', login: 'octocat', name: null });
+      expect(store.displayUsername).toBe('octocat');
+      expect(store.username).toBe('user@example.com');
+    });
+
+    it('shows the PMR username and no email for a password user', () => {
+      const store = useAuthStore();
+      store.setAuth('token', 'user@example.com');
+      store.setLoginMethod('password');
+      store.setGitHubAccount({ id: '583231', login: 'octocat', name: null });
+
+      expect(store.displayUsername).toBe('user@example.com');
+      expect(store.displayEmail).toBeNull();
+    });
+
+    it('prefers a stored email address', () => {
+      const store = useAuthStore();
+      store.setAuth('token', 'user@example.com', null, 'other@example.com');
+      store.setLoginMethod('github');
+      expect(store.displayEmail).toBe('other@example.com');
     });
   });
 });

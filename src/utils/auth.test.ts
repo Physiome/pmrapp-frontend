@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OAUTH_PENDING_REQUEST_TTL_MS, OAUTH_STATE_KEY } from '@/constants/auth';
 import {
   buildOAuthAuthoriseUrl,
+  getGitHubAvatarUrl,
   clearPendingOAuthRequest,
   consumePendingOAuthProvider,
   getOAuthProviderByIssuer,
@@ -155,5 +156,11 @@ describe('OAuth state', () => {
     storeOAuthState('state-1', 'github');
     expect(consumePendingOAuthProvider()).toBe('github');
     expect(consumePendingOAuthProvider()).toBeNull();
+  });
+});
+
+describe('getGitHubAvatarUrl', () => {
+  it('builds the avatar URL from the numeric user ID', () => {
+    expect(getGitHubAvatarUrl('583231')).toBe('https://avatars.githubusercontent.com/u/583231');
   });
 });

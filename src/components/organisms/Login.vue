@@ -99,6 +99,8 @@ const handleSubmit = async () => {
     // Store auth state.
     authStore.setAuth(token, username.value);
     authStore.setLoginMethod('password');
+    // A password account may also have a GitHub account linked: load its avatar and name.
+    void authStore.refreshLinkedAccounts();
 
     // Redirect to profile page.
     router.push('/profile');

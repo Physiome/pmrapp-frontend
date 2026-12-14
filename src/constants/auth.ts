@@ -20,6 +20,22 @@ export const OAUTH_PROVIDERS: Record<OAuthProviderId, OAuthProvider> = {
   },
 };
 
+/** Base URL of GitHub avatars by numeric user ID (`<base><id>`); no token is needed. */
+export const GITHUB_AVATAR_BASE_URL = 'https://avatars.githubusercontent.com/u/';
+
+/**
+ * Base URL of GitHub's public user endpoint by numeric user ID (`<base><id>`), used for the
+ * GitHub username and display name. Without a token it is limited to 60 requests per hour per
+ * IP address, so the result is cached and only loaded again when the linked account changes.
+ */
+export const GITHUB_API_USER_BASE_URL = 'https://api.github.com/user/';
+
+/**
+ * GitHub's page listing the GitHub Apps a user has authorised, where they can revoke PMR's
+ * access. The backend cannot revoke it, as it does not keep the user's GitHub token.
+ */
+export const GITHUB_APP_AUTHORISATIONS_URL = 'https://github.com/settings/apps/authorizations';
+
 /**
  * Path (relative to the app's base path)
  * that OAuth2 providers redirect back to in `bearer` mode.
@@ -78,6 +94,7 @@ export const OAUTH_ERROR_MESSAGES = {
     'Sign-in could not be verified because the response came from an unexpected provider.',
   missingCode: 'Sign-in could not be completed because the response was incomplete.',
   cancelled: (provider: string) => `${provider} sign-in was cancelled.`,
+  unlink: (provider: string) => `Failed to disconnect your ${provider} account. Please try again.`,
 } as const;
 
 export const LOGOUT_ERROR_MESSAGES = {

@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   loginWithOAuth: vi.fn(),
   getCurrentUser: vi.fn(),
+  getExtLinks: vi.fn(),
 }));
 
 vi.mock('vue-router', () => ({
@@ -21,7 +22,9 @@ vi.mock('@/services', () => ({
   getAuthService: () => ({
     loginWithOAuth: mocks.loginWithOAuth,
     getCurrentUser: mocks.getCurrentUser,
+    getExtLinks: mocks.getExtLinks,
   }),
+  getGitHubService: () => ({ getUser: vi.fn() }),
 }));
 
 const GITHUB_ISSUER = 'https://github.com/login/oauth';
@@ -46,6 +49,8 @@ describe('OAuthCallback', () => {
     mocks.replace.mockReset();
     mocks.loginWithOAuth.mockReset();
     mocks.getCurrentUser.mockReset();
+    mocks.getExtLinks.mockReset();
+    mocks.getExtLinks.mockResolvedValue({});
   });
 
   it('exchanges the code, stores the session and goes to the profile page', async () => {
@@ -64,6 +69,8 @@ describe('OAuthCallback', () => {
     expect(authStore.username).toBe('user@example.com');
     expect(authStore.loginMethod).toBe('github');
     expect(mocks.replace).toHaveBeenCalledWith('/profile');
+    // The linked account's avatar and name are loaded with the new token.
+    expect(mocks.getExtLinks).toHaveBeenCalledWith('bearer-token');
   });
 
   it('removes the code and state from the address bar', async () => {

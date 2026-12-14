@@ -1,4 +1,9 @@
-import { OAUTH_PENDING_REQUEST_TTL_MS, OAUTH_PROVIDERS, OAUTH_STATE_KEY } from '@/constants/auth';
+import {
+  GITHUB_AVATAR_BASE_URL,
+  OAUTH_PENDING_REQUEST_TTL_MS,
+  OAUTH_PROVIDERS,
+  OAUTH_STATE_KEY,
+} from '@/constants/auth';
 import type { OAuthProviderId, PendingOAuthRequest } from '@/types/auth';
 
 /**
@@ -140,3 +145,7 @@ export const validateOAuthState = (expectedState: string | null): OAuthProviderI
 
   return constantTimeEquals(pendingRequest.state, expectedState) ? pendingRequest.provider : null;
 };
+
+/** Returns the URL of a GitHub user's avatar from their numeric user ID. */
+export const getGitHubAvatarUrl = (githubUserId: string): string =>
+  `${GITHUB_AVATAR_BASE_URL}${encodeURIComponent(githubUserId)}`;

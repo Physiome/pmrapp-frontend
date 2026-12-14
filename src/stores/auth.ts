@@ -1,13 +1,14 @@
 import { defineStore } from 'pinia';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import {
   AUTH_SESSION_MODE,
+  OAUTH_PROVIDERS,
   SESSION_CHECK_TIMEOUT_MS,
   SESSION_RECHECK_INTERVAL_MS,
 } from '@/constants/auth';
-import { getAuthService } from '@/services';
-import type { LoginMethod } from '@/types/auth';
-import { consumePendingOAuthProvider } from '@/utils/auth';
+import { getAuthService, getGitHubService } from '@/services';
+import type { GitHubAccount, LoginMethod } from '@/types/auth';
+import { consumePendingOAuthProvider, getGitHubAvatarUrl } from '@/utils/auth';
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref<string | null>(null);
@@ -17,6 +18,26 @@ export const useAuthStore = defineStore('auth', () => {
   const avatarUrl = ref<string | null>(null);
   const isAuthenticated = ref(false);
   const loginMethod = ref<LoginMethod | null>(null);
+  // The linked GitHub account, for any login method (a password account can be linked too).
+  const githubUserId = ref<string | null>(null);
+  const githubLogin = ref<string | null>(null);
+
+  /**
+   * The username to show: the GitHub username for users signed in with GitHub (once loaded),
+   * otherwise the PMR login name. `username` stays the PMR login name, as the backend reports it.
+   */
+  const displayUsername = computed(() =>
+    loginMethod.value === 'github' && githubLogin.value ? githubLogin.value : username.value,
+  );
+
+  /**
+   * The email address to show. Users created through GitHub have their primary email address as
+   * their PMR login name, so it is used when no email address is stored.
+   */
+  const displayEmail = computed(() => {
+    if (email.value) return email.value;
+    return loginMethod.value === 'github' && username.value?.includes('@') ? username.value : null;
+  });
 
   // The in-flight or finished check of the session against the backend.
   let sessionCheck: Promise<void> | null = null;
@@ -42,6 +63,8 @@ export const useAuthStore = defineStore('auth', () => {
     name.value = fullName ?? null;
     email.value = userEmail ?? null;
     avatarUrl.value = avatarUrlParam ?? null;
+    githubUserId.value = null;
+    githubLogin.value = null;
     isAuthenticated.value = true;
     authVersion++;
 
@@ -58,6 +81,30 @@ export const useAuthStore = defineStore('auth', () => {
     else localStorage.removeItem('email');
     if (avatarUrlParam) localStorage.setItem('avatar_url', avatarUrlParam);
     else localStorage.removeItem('avatar_url');
+    localStorage.removeItem('github_user_id');
+    localStorage.removeItem('github_login');
+  }
+
+  /**
+   * Stores the linked GitHub account and shows its avatar and display name, or removes them when
+   * `account` is `null` (no account linked).
+   */
+  function setGitHubAccount(account: GitHubAccount | null) {
+    githubUserId.value = account?.id ?? null;
+    githubLogin.value = account?.login ?? null;
+    name.value = account?.name ?? null;
+    avatarUrl.value = account ? getGitHubAvatarUrl(account.id) : null;
+
+    const values: Record<string, string | null> = {
+      github_user_id: githubUserId.value,
+      github_login: githubLogin.value,
+      name: name.value,
+      avatar_url: avatarUrl.value,
+    };
+    for (const [key, value] of Object.entries(values)) {
+      if (value) localStorage.setItem(key, value);
+      else localStorage.removeItem(key);
+    }
   }
 
   function setLoginMethod(method: LoginMethod) {
@@ -71,6 +118,8 @@ export const useAuthStore = defineStore('auth', () => {
     name.value = null;
     email.value = null;
     avatarUrl.value = null;
+    githubUserId.value = null;
+    githubLogin.value = null;
     isAuthenticated.value = false;
     loginMethod.value = null;
     authVersion++;
@@ -82,6 +131,8 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem('email');
     localStorage.removeItem('avatar_url');
     localStorage.removeItem('auth_method');
+    localStorage.removeItem('github_user_id');
+    localStorage.removeItem('github_login');
   }
 
   function initAuth() {
@@ -98,6 +149,8 @@ export const useAuthStore = defineStore('auth', () => {
       email.value = localStorage.getItem('email');
       avatarUrl.value = localStorage.getItem('avatar_url');
       loginMethod.value = localStorage.getItem('auth_method') as LoginMethod | null;
+      githubUserId.value = localStorage.getItem('github_user_id');
+      githubLogin.value = localStorage.getItem('github_login');
       isAuthenticated.value = true;
     } else {
       token.value = null;
@@ -106,7 +159,44 @@ export const useAuthStore = defineStore('auth', () => {
       email.value = null;
       avatarUrl.value = null;
       loginMethod.value = null;
+      githubUserId.value = null;
+      githubLogin.value = null;
       isAuthenticated.value = false;
+    }
+  }
+
+  /**
+   * Loads the GitHub account linked to the signed-in user and shows its avatar, username and
+   * display name. GitHub's public API is only called when the linked account changes or its
+   * username is not known yet, as it is rate-limited. Failures keep the current state.
+   */
+  async function refreshLinkedAccounts() {
+    if (!isAuthenticated.value) return;
+    const checkedVersion = authVersion;
+
+    try {
+      const links = await getAuthService().getExtLinks(token.value);
+      if (authVersion !== checkedVersion) return;
+
+      const linkedId = links[OAUTH_PROVIDERS.github.issuer]?.[0] ?? null;
+      if (!linkedId) {
+        if (githubUserId.value) setGitHubAccount(null);
+        return;
+      }
+      if (linkedId === githubUserId.value && githubLogin.value) return;
+
+      let profile: { login: string | null; name: string | null } = { login: null, name: null };
+      try {
+        profile = await getGitHubService().getUser(linkedId);
+      } catch (error) {
+        // Still show the avatar, which only needs the ID.
+        console.error('Failed to load the GitHub profile.', error);
+      }
+      if (authVersion !== checkedVersion) return;
+
+      setGitHubAccount({ id: linkedId, ...profile });
+    } catch (error) {
+      console.error('Failed to load the linked accounts.', error);
     }
   }
 
@@ -145,6 +235,9 @@ export const useAuthStore = defineStore('auth', () => {
         username.value = user.name;
         localStorage.setItem('username', user.name);
       }
+
+      // Not awaited, so that the router does not wait for GitHub.
+      void refreshLinkedAccounts();
     } catch (error) {
       // Keep the stored state if the backend cannot be reached,
       // fails or is too slow; it is checked again on reload.
@@ -187,8 +280,14 @@ export const useAuthStore = defineStore('auth', () => {
     avatarUrl,
     isAuthenticated,
     loginMethod,
+    githubUserId,
+    githubLogin,
+    displayUsername,
+    displayEmail,
     setAuth,
     setLoginMethod,
+    setGitHubAccount,
+    refreshLinkedAccounts,
     clearAuth,
     initAuth,
     syncSession,

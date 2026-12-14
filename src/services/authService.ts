@@ -6,6 +6,7 @@ import {
 } from '@/constants/auth';
 import type {
   CurrentUser,
+  ExtLinkMap,
   LoginCredentials,
   OAuthProviderConfig,
   OAuthProviderId,
@@ -191,6 +192,48 @@ export const authService = {
     }
 
     return (await response.json()) as CurrentUser | null;
+  },
+
+  /**
+   * Gets the external accounts linked to the current user,
+   * as a map from the provider's issuer to the user's IDs with that provider.
+   */
+  async getExtLinks(token: string | null = getStoredToken()): Promise<ExtLinkMap> {
+    const response = await fetch(
+      `${API_BASE_URL}/api/current_user/ext_links/map`,
+      withSession({ method: 'POST' }, token),
+    );
+
+    if (!response.ok) {
+      throw new Error(`Failed to get the linked accounts: ${response.status}`);
+    }
+
+    return (await response.json()) as ExtLinkMap;
+  },
+
+  /**
+   * Unlinks an external account (e.g. GitHub) from the current user.
+   * This does not revoke the app's access on the provider's side.
+   */
+  async unlinkExtLink(provider: OAuthProviderId, extUserId: string): Promise<void> {
+    const response = await fetch(
+      `${API_BASE_URL}/api/current_user/ext_links/unlink`,
+      withSession(
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ext_provider: OAUTH_PROVIDERS[provider].issuer,
+            ext_user_id: extUserId,
+          }),
+        },
+        getStoredToken(),
+      ),
+    );
+
+    if (!response.ok) {
+      throw new UserFacingError(OAUTH_ERROR_MESSAGES.unlink(OAUTH_PROVIDERS[provider].label));
+    }
   },
 
   async logout(): Promise<void> {
