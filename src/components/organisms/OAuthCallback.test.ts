@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '@/stores/auth';
 import { storeOAuthState } from '@/utils/auth';
+import { UserFacingError } from '@/utils/userFacingError';
 import OAuthCallback from './OAuthCallback.vue';
 
 const mocks = vi.hoisted(() => ({
@@ -120,12 +121,29 @@ describe('OAuthCallback', () => {
   it('shows an error when the backend rejects the code', async () => {
     storeOAuthState('state-1', 'github');
     visitCallback({ code: 'bad', state: 'state-1', iss: GITHUB_ISSUER });
-    mocks.loginWithOAuth.mockRejectedValue(new Error('GitHub sign-in failed. Please try again.'));
+    mocks.loginWithOAuth.mockRejectedValue(
+      new UserFacingError('GitHub sign-in failed. Please try again.'),
+    );
 
     const wrapper = await mountCallback();
 
     expect(wrapper.get('[role="alert"]').text()).toBe('GitHub sign-in failed. Please try again.');
     expect(useAuthStore().isAuthenticated).toBe(false);
     expect(wrapper.text()).toContain('Back to login');
+  });
+
+  it('shows a generic message, not technical details, for other failures', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    storeOAuthState('state-1', 'github');
+    visitCallback({ code: 'code-1', state: 'state-1', iss: GITHUB_ISSUER });
+    mocks.loginWithOAuth.mockResolvedValue('bearer-token');
+    mocks.getCurrentUser.mockRejectedValue(new Error('Failed to get the current user: 500'));
+
+    const wrapper = await mountCallback();
+
+    expect(wrapper.get('[role="alert"]').text()).toBe('GitHub sign-in failed. Please try again.');
+    expect(wrapper.text()).not.toContain('500');
+    expect(consoleError).toHaveBeenCalled();
+    consoleError.mockRestore();
   });
 });

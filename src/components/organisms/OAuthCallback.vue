@@ -8,6 +8,7 @@ import { getAuthService } from '@/services';
 import { useAuthStore } from '@/stores/auth';
 import type { OAuthProviderId } from '@/types/auth';
 import { getOAuthProviderByIssuer, validateOAuthState } from '@/utils/auth';
+import { getUserFacingMessage } from '@/utils/userFacingError';
 
 const router = useRouter();
 const authStore = useAuthStore();
@@ -65,9 +66,10 @@ const completeSignIn = async (params: URLSearchParams): Promise<string | null> =
     authStore.setLoginMethod(expectedProvider);
     return null;
   } catch (err) {
-    return err instanceof Error
-      ? err.message
-      : OAUTH_ERROR_MESSAGES.generic(OAUTH_PROVIDERS[expectedProvider].label);
+    return getUserFacingMessage(
+      err,
+      OAUTH_ERROR_MESSAGES.generic(OAUTH_PROVIDERS[expectedProvider].label),
+    );
   }
 };
 

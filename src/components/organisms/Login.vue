@@ -4,9 +4,11 @@ import { useRouter } from 'vue-router';
 import ActionButton from '@/components/atoms/ActionButton.vue';
 import CloseButton from '@/components/atoms/CloseButton.vue';
 import GitHubLogin from '@/components/molecules/GitHubLogin.vue';
+import { LOGIN_ERROR_MESSAGES } from '@/constants/auth';
 import { getAuthService } from '@/services';
 import { useAuthStore } from '@/stores/auth';
 import { useGlobalStateStore } from '@/stores/globalState';
+import { getUserFacingMessage } from '@/utils/userFacingError';
 
 const router = useRouter();
 const authStore = useAuthStore();
@@ -101,7 +103,7 @@ const handleSubmit = async () => {
     // Redirect to profile page.
     router.push('/profile');
   } catch (err) {
-    error.value = err instanceof Error ? err.message : 'Login failed';
+    error.value = getUserFacingMessage(err, LOGIN_ERROR_MESSAGES.generic);
     focusUsernameInput();
   } finally {
     isLoading.value = false;

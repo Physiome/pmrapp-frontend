@@ -10,6 +10,7 @@ import type {
   OAuthProviderConfig,
   OAuthProviderId,
 } from '@/types/auth';
+import { UserFacingError } from '@/utils/userFacingError';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -121,7 +122,7 @@ export const authService = {
     if (!response.ok) {
       const errorText = await response.text();
       const errorMessage = mapLoginErrorMessage(errorText, response.status);
-      throw new Error(errorMessage);
+      throw new UserFacingError(errorMessage);
     }
 
     return parseTokenResponse(response);
@@ -136,12 +137,12 @@ export const authService = {
     const response = await fetch(`${API_BASE_URL}/api/auth/${provider}`);
 
     if (!response.ok) {
-      throw new Error(OAUTH_ERROR_MESSAGES.providerUnavailable(label));
+      throw new UserFacingError(OAUTH_ERROR_MESSAGES.providerUnavailable(label));
     }
 
     const config: unknown = await response.json();
     if (!isOAuthProviderConfig(config)) {
-      throw new Error(OAUTH_ERROR_MESSAGES.providerUnavailable(label));
+      throw new UserFacingError(OAUTH_ERROR_MESSAGES.providerUnavailable(label));
     }
 
     return config;
@@ -159,7 +160,7 @@ export const authService = {
     });
 
     if (!response.ok) {
-      throw new Error(OAUTH_ERROR_MESSAGES.generic(OAUTH_PROVIDERS[provider].label));
+      throw new UserFacingError(OAUTH_ERROR_MESSAGES.generic(OAUTH_PROVIDERS[provider].label));
     }
 
     return parseTokenResponse(response);

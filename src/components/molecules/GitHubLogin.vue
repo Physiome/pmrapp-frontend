@@ -19,6 +19,7 @@ import {
   joinUrl,
   storeOAuthState,
 } from '@/utils/auth';
+import { getUserFacingMessage } from '@/utils/userFacingError';
 
 const PROVIDER: OAuthProviderId = 'github';
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
@@ -91,7 +92,7 @@ const handleGitHubLoginClick = async () => {
     });
   } catch (err) {
     const label = OAUTH_PROVIDERS[PROVIDER].label;
-    emit('error', err instanceof Error ? err.message : OAUTH_ERROR_MESSAGES.generic(label));
+    emit('error', getUserFacingMessage(err, OAUTH_ERROR_MESSAGES.providerUnavailable(label)));
     isRedirecting.value = false;
   }
 };

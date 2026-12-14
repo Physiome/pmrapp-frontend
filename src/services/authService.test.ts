@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { UserFacingError } from '@/utils/userFacingError';
 import { authService } from './authService';
 
 const mocks = vi.hoisted(() => ({ sessionMode: 'bearer' as 'bearer' | 'cookie' }));
@@ -44,6 +45,28 @@ describe('authService', () => {
     it('returns a token sent as plain text', async () => {
       fetchMock.mockResolvedValue(textResponse('abc123'));
       await expect(authService.login({ login: 'u', password: 'p' })).resolves.toBe('abc123');
+    });
+
+    it('throws user-facing errors for failures it can explain', async () => {
+      fetchMock.mockResolvedValue(textResponse('"InvalidCredentials"', 401));
+      await expect(authService.login({ login: 'u', password: 'p' })).rejects.toBeInstanceOf(
+        UserFacingError,
+      );
+
+      fetchMock.mockResolvedValue(textResponse('', 500));
+      await expect(authService.getOAuthProviderConfig('github')).rejects.toBeInstanceOf(
+        UserFacingError,
+      );
+      await expect(
+        authService.loginWithOAuth('bad', 'https://github.com/login/oauth', 'github'),
+      ).rejects.toBeInstanceOf(UserFacingError);
+    });
+
+    it('does not mark technical errors as user-facing', async () => {
+      fetchMock.mockResolvedValue(textResponse('', 500));
+      const error = await authService.getCurrentUser('token-1').catch((err: unknown) => err);
+      expect(error).toBeInstanceOf(Error);
+      expect(error).not.toBeInstanceOf(UserFacingError);
     });
 
     it('maps invalid credentials to a readable message', async () => {

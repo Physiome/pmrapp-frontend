@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OAUTH_STATE_KEY } from '@/constants/auth';
 import { storeOAuthState } from '@/utils/auth';
+import { UserFacingError } from '@/utils/userFacingError';
 import GitHubLogin from './GitHubLogin.vue';
 
 const mocks = vi.hoisted(() => ({
@@ -116,7 +117,7 @@ describe('GitHubLogin', () => {
 
   it('emits an error and re-enables the button when the backend is unavailable', async () => {
     mocks.getOAuthProviderConfig.mockRejectedValue(
-      new Error('GitHub sign-in is not available right now. Please try again later.'),
+      new UserFacingError('GitHub sign-in is not available right now. Please try again later.'),
     );
 
     const wrapper = await clickLogin();
@@ -127,5 +128,18 @@ describe('GitHubLogin', () => {
     ]);
     expect(wrapper.emitted('busyChange')?.at(-1)).toEqual([false]);
     expect(wrapper.get('button').attributes('disabled')).toBeUndefined();
+  });
+
+  it('emits a generic message, not the browser error, when the backend cannot be reached', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.getOAuthProviderConfig.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    const wrapper = await clickLogin();
+
+    expect(wrapper.emitted('error')?.[0]).toEqual([
+      'GitHub sign-in is not available right now. Please try again later.',
+    ]);
+    expect(consoleError).toHaveBeenCalled();
+    consoleError.mockRestore();
   });
 });
