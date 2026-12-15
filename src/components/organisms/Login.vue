@@ -105,7 +105,8 @@ const handleSubmit = async () => {
   </div>
 
   <div class="max-w-md mx-auto box relative">
-    <p class="text-center text-gray-600 dark:text-gray-400 mb-5 md:px-4">
+    <!-- Show GitHub login description if the username/password form is not enabled -->
+    <p class="text-center text-gray-600 dark:text-gray-400 mb-5 md:px-4" v-if="!PASSWORD_LOGIN_ENABLED">
       Sign in to the Physiome Model Repository with your GitHub account.
     </p>
 
