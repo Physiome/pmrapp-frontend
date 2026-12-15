@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OAUTH_PENDING_REQUEST_TTL_MS, OAUTH_STATE_KEY } from '@/constants/auth';
 import {
   buildOAuthAuthoriseUrl,
-  getGitHubAvatarUrl,
   clearPendingOAuthRequest,
   consumePendingOAuthProvider,
+  getGitHubAvatarUrl,
   getOAuthProviderByIssuer,
   joinUrl,
   storeOAuthState,
