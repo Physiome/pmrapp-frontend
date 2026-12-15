@@ -4,7 +4,7 @@ import { createGtag } from 'vue-gtag';
 import './assets/main.css';
 
 import App from './App.vue';
-import { LOGIN_DISABLED } from './constants/auth';
+import { AUTH_STORAGE_KEYS, LOGIN_DISABLED } from './constants/auth';
 import router from './router';
 import { useAuthStore } from './stores/auth';
 
@@ -36,17 +36,22 @@ if (LOGIN_DISABLED) {
   authStore.clearAuth();
 } else {
   authStore.initAuth();
+  // Check the stored session against the backend: this clears an expired session, and in cookie
+  // mode restores the session set by the backend's OAuth callback.
+  void authStore.syncSession();
 }
 
 // Synchronises authentication state across browser tabs.
 // When another tab logs in or out, localStorage updates and triggers the storage event in all other tabs.
-// Listens for changes to both 'auth_token' and 'username', and debounces reinitialisation
-// so that initAuth() executes only once after both keys are set during login.
+// Listens for changes to any auth key, including the GitHub profile that is stored after the
+// sign-in completes, and debounces reinitialisation so that initAuth() executes only once when
+// several keys are set together.
 // This listener persists for the application's lifetime and requires no explicit cleanup.
+const authStorageKeys = new Set<string>(AUTH_STORAGE_KEYS);
 let authStorageSyncTimeout: number | undefined;
 
 window.addEventListener('storage', (event) => {
-  if (event.key === 'auth_token' || event.key === 'username') {
+  if (event.key !== null && authStorageKeys.has(event.key)) {
     if (authStorageSyncTimeout !== undefined) {
       clearTimeout(authStorageSyncTimeout);
     }
@@ -55,5 +60,17 @@ window.addEventListener('storage', (event) => {
     }, 50);
   }
 });
+
+// Re-checks the session when the user returns to the tab,
+// so that a session that expired while the tab was in the background is noticed.
+// Checks at most once every few minutes.
+// This listener persists for the application's lifetime and requires no explicit cleanup.
+if (!LOGIN_DISABLED) {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      void authStore.syncSessionIfStale();
+    }
+  });
+}
 
 app.mount('#app');

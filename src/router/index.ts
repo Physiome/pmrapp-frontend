@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router';
-import { LOGIN_DISABLED } from '@/constants/auth';
+import { LOGIN_DISABLED, OAUTH_CALLBACK_PATH } from '@/constants/auth';
 import { TITLE } from '@/constants/global';
 import {
   createAliases,
@@ -15,7 +15,6 @@ import {
 } from '@/router/routeAliases';
 import { resolveRouteTitle } from '@/router/routeResolvers';
 import { useAuthStore } from '@/stores/auth';
-import { isJwtExpired } from '@/utils/auth';
 import { getQueryTextFromRouteQuery } from '@/utils/search';
 import ExposureDetailView from '@/views/ExposureDetailView.vue';
 import ExposureView from '@/views/ExposureView.vue';
@@ -23,6 +22,7 @@ import FeatureComparisonView from '@/views/FeatureComparisonView.vue';
 import HomeView from '@/views/HomeView.vue';
 import LoginView from '@/views/LoginView.vue';
 import NotFoundView from '@/views/NotFoundView.vue';
+import OAuthCallbackView from '@/views/OAuthCallbackView.vue';
 import ProfileView from '@/views/ProfileView.vue';
 import SearchView from '@/views/SearchView.vue';
 import WorkspaceDetailView from '@/views/WorkspaceDetailView.vue';
@@ -143,6 +143,14 @@ const router = createRouter({
       meta: LOGIN_DISABLED ? { title: `Page Not Found – ${TITLE}` } : { title: `Login – ${TITLE}` },
     },
     {
+      path: `/${OAUTH_CALLBACK_PATH}`,
+      name: 'oauth-callback',
+      component: LOGIN_DISABLED ? NotFoundView : OAuthCallbackView,
+      meta: LOGIN_DISABLED
+        ? { title: `Page Not Found – ${TITLE}` }
+        : { title: `Signing in – ${TITLE}` },
+    },
+    {
       path: '/profile',
       name: 'profile',
       component: LOGIN_DISABLED ? NotFoundView : ProfileView,
@@ -159,7 +167,7 @@ const router = createRouter({
   ],
 });
 
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
   if (
     to.path === '/search' &&
     to.query.SearchableText !== undefined &&
@@ -176,15 +184,12 @@ router.beforeEach((to) => {
   }
 
   const authStore = useAuthStore();
-  const storedToken = localStorage.getItem('auth_token');
-  const authMethod = localStorage.getItem('auth_method') as 'password' | 'github' | null;
-  const looksLikeJwt = storedToken?.split('.').length === 3;
 
-  // Only check JWT expiry for GitHub OAuth tokens, which use JWTs.
-  // Password-auth tokens may not be JWTs, so skip the expiry check.
-  if (storedToken && looksLikeJwt && authMethod === 'github' && isJwtExpired(storedToken)) {
-    authStore.clearAuth();
-    return { name: 'login' };
+  // Wait for an up-to-date session check (repeated if the last one is old),
+  // so that an expired session is not treated as signed in
+  // and a cookie session is recognised before the page is chosen.
+  if (!LOGIN_DISABLED && (to.meta.requiresAuth || to.name === 'login')) {
+    await authStore.syncSessionIfStale();
   }
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {

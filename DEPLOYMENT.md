@@ -15,14 +15,14 @@ This document covers deployment to production environments other than GitHub Pag
 - Environment variables configured for your production API/auth endpoints:
   - `VITE_API_BASE_URL`;
   - `VITE_DOWNLOAD_API`;
-  - `VITE_GITHUB_CLIENT_ID`;
-  - `VITE_GITHUB_AUTH_API`;
+  - `VITE_AUTH_SESSION_MODE`;
   - `VITE_GITHUB_ISSUES_URL`;
   - `VITE_GA_MEASUREMENT_ID`;
   - `VITE_BASE_PATH`;
   - `VITE_ENABLE_GH_PAGES_SPA_REDIRECT`;
-  - `VITE_FEATURE_COMPARISON_SHEET_CSV_URL`; and
-  - `VITE_LOGIN_DISABLED`.
+  - `VITE_FEATURE_COMPARISON_SHEET_CSV_URL`;
+  - `VITE_LOGIN_DISABLED`; and
+  - `VITE_PASSWORD_LOGIN_ENABLED`.
 
 - Optional when the app host and download API host differ:
   - `VITE_DOWNLOAD_HOST`.
@@ -35,11 +35,9 @@ Set these environment variables in your CI/CD configuration or shell before runn
 
 - `VITE_API_BASE_URL`: Base URL of the PMR backend API used for search, exposures, and workspaces. Example: `https://pmr3.demo.physiomeproject.org/`.
 - `VITE_DOWNLOAD_API`: Base URL of the service that provides COMBINE and workspace archive downloads. _(This will be removed after all download APIs are available on PMR3.)_
-- `VITE_GITHUB_CLIENT_ID`: Public client ID of the GitHub OAuth application used for sign-in. Example: `Ov23liExampleClientId`.
-- `VITE_GITHUB_AUTH_API`: Base URL of the backend endpoint that completes GitHub OAuth authentication. _(This is used for GitHub login.)_ Example: `https://auth.[example-pmrapp-dev].com`.
 - `VITE_FEATURE_COMPARISON_SHEET_CSV_URL`: CSV file URL for the feature comparison page. Example: `https://example.com/feature-comparison.csv`.
 
-The API and download URLs are required for their respective features, and the GitHub OAuth values are required for GitHub login option. `vite build` fails if any required variable is missing or invalid.
+The API and download URLs are required for their respective features. GitHub sign-in settings (the GitHub App's client ID) are read from the backend's `/api/auth/github` endpoint, so they need no build-time variables. `vite build` fails if any required variable is missing or invalid.
 
 ### Optional or Deployment-Specific Variables
 
@@ -48,15 +46,16 @@ The API and download URLs are required for their respective features, and the Gi
 - `VITE_BASE_PATH`: Deployment path used for generated asset and router URLs. Use `/` for a root-domain deployment. It defaults to `/` when omitted. GitHub Pages project deployments instead use a repository path, such as `/pmrapp-frontend/`.
 - `VITE_ENABLE_GH_PAGES_SPA_REDIRECT`: Enables the GitHub Pages query-string redirect helper. It defaults to `false`. Set it to `true` only for GitHub Pages project deployments; use `false` for Nginx, S3/CloudFront, and other standard hosts with SPA rewrite rules.
 - `VITE_DOWNLOAD_HOST`: Optional base URL for workspace archive links when download routes are served from a different origin than the app. If unset, the app uses the current host. Not required for same-origin production deployments.
+- `VITE_AUTH_SESSION_MODE`: Optional. How the login session with the backend is kept. It defaults to `bearer`, which stores a token in the browser and works when the app and the backend are on different domains (e.g. GitHub Pages). Set it to `cookie` when the app and the backend share the same domain: requests also send the backend's session cookie. In both modes, GitHub redirects back to `<app>/callback/oauth`, which must be registered as a callback URL of the backend's GitHub App; the app checks the OAuth `state` there. The backend's own `/login/oauth` callback is not used, as it does not check the `state` yet.
 - `VITE_LOGIN_DISABLED`: Optional flag that disables login and hides the login button. Set it to `true` to disable login; leave it unset to show login by default.
+- `VITE_PASSWORD_LOGIN_ENABLED`: Optional flag that shows the username/password form on the login page, for accounts created on the server. Set it to `true` to show the form; leave it unset to show only GitHub sign-in. It has no effect when `VITE_LOGIN_DISABLED` is `true`.
 
 For example, a standard root-domain production environment can use:
 
 ```dotenv
 VITE_API_BASE_URL=https://api.pmrapp.com
 VITE_DOWNLOAD_API=https://downloads.pmrapp.com
-VITE_GITHUB_CLIENT_ID=Ov23liExampleClientId
-VITE_GITHUB_AUTH_API=https://auth.pmrapp.com
+VITE_AUTH_SESSION_MODE=cookie
 VITE_GITHUB_ISSUES_URL=https://github.com/Physiome/pmrapp-frontend/issues
 VITE_GA_MEASUREMENT_ID=G-ABC123DEFG
 VITE_BASE_PATH=/

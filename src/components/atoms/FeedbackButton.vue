@@ -23,7 +23,7 @@ const newIssueUrl = computed((): string => {
   const pageUrl = new URL(window.location.href);
 
   // Avoid leaking OAuth and other sensitive query params into a public GitHub issue.
-  for (const key of ['code', 'state', 'error', 'error_description', 'access_token']) {
+  for (const key of ['code', 'state', 'iss', 'error', 'error_description', 'access_token']) {
     pageUrl.searchParams.delete(key);
   }
 

@@ -8,10 +8,8 @@ import UserIcon from '@/components/icons/UserIcon.vue';
 import { LOGOUT_ERROR_MESSAGES } from '@/constants/auth';
 import { getAuthService } from '@/services';
 import { useAuthStore } from '@/stores/auth';
-import { useGlobalStateStore } from '@/stores/globalState';
 
 const authStore = useAuthStore();
-const globalStateStore = useGlobalStateStore();
 const router = useRouter();
 const route = useRoute();
 const authService = getAuthService();
@@ -22,7 +20,7 @@ const showLogoutConfirm = ref(false);
 
 const menuId = 'user-dropdown-menu';
 const buttonLabel = computed(() =>
-  authStore.username ? `${authStore.username} – user menu` : 'User menu',
+  authStore.displayUsername ? `${authStore.displayUsername} – user menu` : 'User menu',
 );
 
 const menuDividerClasses = [
@@ -75,10 +73,6 @@ const cancelLogout = () => {
   showLogoutConfirm.value = false;
 };
 
-const handleLoginClick = () => {
-  globalStateStore.requestLoginUsernameFocus();
-};
-
 const handleClickOutside = (event: MouseEvent) => {
   if (dropdownRef.value && !dropdownRef.value.contains(event.target as Node)) {
     closeDropdown();
@@ -122,7 +116,7 @@ onUnmounted(() => {
       <template v-if="authStore.avatarUrl">
         <img
           :src="authStore.avatarUrl"
-          :alt="authStore.username ?? ''"
+          :alt="authStore.displayUsername ?? ''"
           class="w-10 h-10 rounded-full object-cover"
         />
       </template>
@@ -130,7 +124,7 @@ onUnmounted(() => {
         <UserIcon class="w-6 h-6" />
       </template>
       <span class="sr-only sm:hidden">
-        {{ authStore.username }}
+        {{ authStore.displayUsername }}
       </span>
     </ActionButton>
 
@@ -148,7 +142,7 @@ onUnmounted(() => {
             <template v-if="authStore.avatarUrl">
               <img
                 :src="authStore.avatarUrl"
-                :alt="authStore.username ?? ''"
+                :alt="authStore.displayUsername ?? ''"
                 class="w-8 h-8 rounded-full object-cover"
                 width="40"
                 height="40"
@@ -159,7 +153,7 @@ onUnmounted(() => {
             </template>
           </div>
           <div class="flex flex-col items-start text-left min-w-0">
-            <span class="text-gray-400 truncate max-w-45">{{ authStore.username }}</span>
+            <span class="text-gray-400 truncate max-w-45">{{ authStore.displayUsername }}</span>
             <span class="font-medium truncate max-w-45" v-if="authStore.name">{{
               authStore.name
             }}</span>
@@ -190,12 +184,7 @@ onUnmounted(() => {
     </div>
   </div>
 
-  <RouterLink
-    v-else
-    to="/login"
-    :class="[{ 'text-primary': isActive('/login') }, navLinkClasses]"
-    @click="handleLoginClick"
-  >
+  <RouterLink v-else to="/login" :class="[{ 'text-primary': isActive('/login') }, navLinkClasses]">
     Log in
   </RouterLink>
 

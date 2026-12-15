@@ -1,96 +1,86 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ActionButton from '@/components/atoms/ActionButton.vue';
 import GitHubIcon from '@/components/icons/GitHubIcon.vue';
 import LoadingIcon from '@/components/icons/LoadingIcon.vue';
-import Dialog from '@/components/molecules/Dialog.vue';
-import { GITHUB_AUTH_ERROR_MESSAGES, GITHUB_OAUTH_AUTHORIZE_URL } from '@/constants/auth';
-import router from '@/router';
+import { OAUTH_CALLBACK_PATH, OAUTH_ERROR_MESSAGES, OAUTH_PROVIDERS } from '@/constants/auth';
 import { getAuthService } from '@/services';
-import { useAuthStore } from '@/stores/auth';
+import type { OAuthProviderId } from '@/types/auth';
 import {
+  buildOAuthAuthoriseUrl,
+  clearPendingOAuthRequest,
   generateOAuthState,
-  getGitHubOAuthParams,
-  getGitHubRedirectUri,
+  joinUrl,
   storeOAuthState,
-  validateOAuthState,
 } from '@/utils/auth';
+import { getUserFacingMessage } from '@/utils/userFacingError';
 
-const GITHUB_CLIENT_ID = import.meta.env.VITE_GITHUB_CLIENT_ID;
+const PROVIDER: OAuthProviderId = 'github';
 const APP_BASE_URL = import.meta.env.BASE_URL;
-const REDIRECT_URI = getGitHubRedirectUri(APP_BASE_URL);
-const GITHUB_OAUTH_PARAMS = getGitHubOAuthParams(GITHUB_CLIENT_ID, REDIRECT_URI);
 
 const authService = getAuthService();
-const authStore = useAuthStore();
 const emit = defineEmits<{
   error: [message: string];
   busyChange: [isBusy: boolean];
 }>();
 
-const hasAuthorizationCode = new URLSearchParams(window.location.search).has('code');
-const isRedirectingToGitHub = ref(false);
-const isAuthenticating = ref(hasAuthorizationCode);
-const isBusy = computed(() => isRedirectingToGitHub.value || isAuthenticating.value);
+const isRedirecting = ref(false);
 
 watch(
-  isBusy,
+  isRedirecting,
   (busyState) => {
     emit('busyChange', busyState);
   },
   { immediate: true },
 );
 
-const handleGitHubLoginClick = () => {
-  isRedirectingToGitHub.value = true;
-
-  const state = generateOAuthState();
-  storeOAuthState(state);
-
-  const githubUrl = new URL(GITHUB_OAUTH_AUTHORIZE_URL);
-  githubUrl.search = new URLSearchParams({
-    ...GITHUB_OAUTH_PARAMS,
-    state,
-  }).toString();
-  window.location.href = githubUrl.toString();
+// Reset the button and discard the abandoned request when the user comes back from GitHub
+// with the browser's Back button and the page is restored from the back/forward cache.
+const handlePageShow = (event: PageTransitionEvent) => {
+  if (event.persisted) {
+    isRedirecting.value = false;
+    clearPendingOAuthRequest();
+  }
 };
 
-onMounted(async () => {
-  const urlParams = new URLSearchParams(window.location.search);
-  const code = urlParams.get('code');
-
-  // Handle explicit GitHub OAuth error responses (e.g. user denied access).
-  const oauthError = urlParams.get('error');
-  if (oauthError) {
-    const errorDescription = urlParams.get('error_description') ?? oauthError;
-    emit('error', `${GITHUB_AUTH_ERROR_MESSAGES.oAuthErrorPrefix} ${errorDescription}`);
-    return;
-  }
-
-  if (code) {
-    isAuthenticating.value = true;
-    window.history.replaceState({}, document.title, window.location.pathname);
-    // Validate the state parameter to prevent CSRF/login injection attacks.
-    const state = urlParams.get('state');
-    if (!validateOAuthState(state)) {
-      emit('error', GITHUB_AUTH_ERROR_MESSAGES.stateVerification);
-      isAuthenticating.value = false;
-      return;
-    }
-
-    try {
-      const { token, username, name, email, avatar_url } = await authService.loginWithGitHub(code);
-
-      authStore.setAuth(token, username, name, email, avatar_url);
-      authStore.setLoginMethod('github');
-      router.push('/profile');
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : GITHUB_AUTH_ERROR_MESSAGES.generic;
-      emit('error', errorMessage);
-      isAuthenticating.value = false;
-    }
-  }
+onMounted(() => {
+  // Being on the login page means no OAuth sign-in is completing,
+  // so discard any request the user abandoned (e.g. by going back from GitHub).
+  clearPendingOAuthRequest();
+  window.addEventListener('pageshow', handlePageShow);
 });
+
+onBeforeUnmount(() => {
+  window.removeEventListener('pageshow', handlePageShow);
+});
+
+/**
+ * Sends the browser to GitHub to authorise the app. GitHub redirects back to the app's OAuth
+ * callback page, which checks the state and exchanges the code for a bearer token.
+ * This is the same in both session modes: the backend's own callback (`/login/oauth`) does not
+ * check the state, so using it would allow login CSRF (signing a user in to someone else's
+ * account with a forwarded callback link).
+ */
+const handleGitHubLoginClick = async () => {
+  isRedirecting.value = true;
+
+  try {
+    const { client_id, target } = await authService.getOAuthProviderConfig(PROVIDER);
+    const state = generateOAuthState();
+    storeOAuthState(state, PROVIDER);
+
+    window.location.href = buildOAuthAuthoriseUrl({
+      target,
+      clientId: client_id,
+      redirectUri: joinUrl(APP_BASE_URL, OAUTH_CALLBACK_PATH),
+      state,
+    });
+  } catch (err) {
+    const label = OAUTH_PROVIDERS[PROVIDER].label;
+    emit('error', getUserFacingMessage(err, OAUTH_ERROR_MESSAGES.providerUnavailable(label)));
+    isRedirecting.value = false;
+  }
+};
 </script>
 
 <template>
@@ -98,38 +88,14 @@ onMounted(async () => {
     type="button"
     variant="secondary"
     size="lg"
-    :disabled="isBusy"
+    :disabled="isRedirecting"
     class="w-full"
     content-section="login_page"
     custom-classes="!border-gray-300 dark:!border-gray-600 !text-foreground hover:!text-foreground"
     @click="handleGitHubLoginClick"
   >
-    <LoadingIcon v-if="isBusy" class="w-5 h-5" />
+    <LoadingIcon v-if="isRedirecting" class="w-5 h-5" />
     <GitHubIcon v-else class="w-5 h-5" />
-    {{
-      isAuthenticating
-        ? 'Signing in with GitHub...'
-        : isRedirectingToGitHub
-          ? 'Redirecting to GitHub...'
-          : 'Continue with GitHub'
-    }}
+    {{ isRedirecting ? 'Redirecting to GitHub...' : 'Continue with GitHub' }}
   </ActionButton>
-
-  <Dialog :show="isAuthenticating" title="Signing in with GitHub" :is-static="true">
-    <div class="flex flex-col items-center justify-center py-6 text-center">
-      <div class="mb-6 flex items-center gap-3 relative">
-        <LoadingIcon class="h-12 w-12" />
-        <GitHubIcon
-          class="h-10 w-10 bg-white dark:bg-gray-700 rounded-full absolute inset-0 m-auto"
-        />
-      </div>
-      <p class="text-base font-medium text-gray-900 dark:text-gray-100">
-        Completing authentication...
-      </p>
-      <p class="mt-4 text-sm text-gray-600 dark:text-gray-400">
-        This may take a few seconds. After sign-in, you will be taken to the profile page
-        automatically.
-      </p>
-    </div>
-  </Dialog>
 </template>
