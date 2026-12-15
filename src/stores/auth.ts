@@ -8,7 +8,7 @@ import {
 } from '@/constants/auth';
 import { getAuthService, getGitHubService } from '@/services';
 import type { GitHubAccount, LoginMethod } from '@/types/auth';
-import { consumePendingOAuthProvider, getGitHubAvatarUrl } from '@/utils/auth';
+import { getGitHubAvatarUrl } from '@/utils/auth';
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref<string | null>(null);
@@ -139,7 +139,8 @@ export const useAuthStore = defineStore('auth', () => {
     authVersion++;
     const storedToken = localStorage.getItem('auth_token');
     const storedUsername = localStorage.getItem('username');
-    // In cookie mode, a GitHub session has no token; the cookie is checked by syncSession().
+    // In cookie mode, a session may have no token (e.g. one started on the backend's own pages);
+    // the cookie is checked by syncSession().
     const hasSession = Boolean(storedToken) || AUTH_SESSION_MODE === 'cookie';
 
     if (storedUsername && hasSession) {
@@ -227,10 +228,9 @@ export const useAuthStore = defineStore('auth', () => {
       }
 
       if (!isAuthenticated.value) {
-        // Cookie mode: the backend has just completed an OAuth sign-in and redirected here.
+        // Cookie mode: the browser has a session cookie that the app did not know about.
+        // The sign-in method is unknown, as the app's own sign-ins always return a token.
         setAuth(null, user.name);
-        const provider = consumePendingOAuthProvider();
-        if (provider) setLoginMethod(provider);
       } else if (user.name !== username.value) {
         username.value = user.name;
         localStorage.setItem('username', user.name);

@@ -66,32 +66,25 @@ describe('GitHubLogin', () => {
     Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
   });
 
-  it('redirects to GitHub with the app callback and a stored state in bearer mode', async () => {
-    await clickLogin();
+  it.each(['bearer', 'cookie'] as const)(
+    'redirects to GitHub with the app callback and a stored state in %s mode',
+    async (mode) => {
+      mocks.sessionMode = mode;
+      await clickLogin();
 
-    expect(mocks.getOAuthProviderConfig).toHaveBeenCalledWith('github');
-    const url = new URL(assignedHref);
-    expect(url.origin + url.pathname).toBe('https://github.com/login/oauth/authorize');
-    expect(url.searchParams.get('client_id')).toBe('Iv23example');
-    expect(url.searchParams.get('redirect_uri')).toBe(
-      new URL(`${import.meta.env.BASE_URL}callback/oauth`, originalLocation.origin).toString(),
-    );
+      expect(mocks.getOAuthProviderConfig).toHaveBeenCalledWith('github');
+      const url = new URL(assignedHref);
+      expect(url.origin + url.pathname).toBe('https://github.com/login/oauth/authorize');
+      expect(url.searchParams.get('client_id')).toBe('Iv23example');
+      expect(url.searchParams.get('redirect_uri')).toBe(
+        new URL(`${import.meta.env.BASE_URL}callback/oauth`, originalLocation.origin).toString(),
+      );
 
-    const stored = JSON.parse(sessionStorage.getItem(OAUTH_STATE_KEY) ?? '{}');
-    expect(stored.provider).toBe('github');
-    expect(url.searchParams.get('state')).toBe(stored.state);
-  });
-
-  it('redirects to GitHub with the backend callback and no state in cookie mode', async () => {
-    mocks.sessionMode = 'cookie';
-
-    await clickLogin();
-
-    const url = new URL(assignedHref);
-    expect(url.searchParams.get('redirect_uri')).toMatch(/\/login\/oauth$/);
-    expect(url.searchParams.has('state')).toBe(false);
-    expect(JSON.parse(sessionStorage.getItem(OAUTH_STATE_KEY) ?? '{}').provider).toBe('github');
-  });
+      const stored = JSON.parse(sessionStorage.getItem(OAUTH_STATE_KEY) ?? '{}');
+      expect(stored.provider).toBe('github');
+      expect(url.searchParams.get('state')).toBe(stored.state);
+    },
+  );
 
   it('discards an abandoned request when the login page is shown', () => {
     storeOAuthState('abandoned', 'github');

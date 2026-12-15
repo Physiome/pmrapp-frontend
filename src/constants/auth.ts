@@ -37,18 +37,10 @@ export const GITHUB_API_USER_BASE_URL = 'https://api.github.com/user/';
 export const GITHUB_APP_AUTHORISATIONS_URL = 'https://github.com/settings/apps/authorizations';
 
 /**
- * Path (relative to the app's base path)
- * that OAuth2 providers redirect back to in `bearer` mode.
- * It must be registered as a callback URL in the provider's app settings.
+ * Path (relative to the app's base path) that OAuth2 providers redirect back to,
+ * in both session modes. It must be registered as a callback URL in the provider's app settings.
  */
 export const OAUTH_CALLBACK_PATH = 'callback/oauth';
-
-/**
- * Path (relative to the backend's base URL)
- * that OAuth2 providers redirect back to in `cookie` mode.
- * The backend sets the session cookie and then redirects to `/`.
- */
-export const BACKEND_OAUTH_CALLBACK_PATH = 'login/oauth';
 
 /**
  * How the session with the backend is kept, set by `VITE_AUTH_SESSION_MODE`.

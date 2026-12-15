@@ -3,7 +3,6 @@ import { OAUTH_PENDING_REQUEST_TTL_MS, OAUTH_STATE_KEY } from '@/constants/auth'
 import {
   buildOAuthAuthoriseUrl,
   clearPendingOAuthRequest,
-  consumePendingOAuthProvider,
   getGitHubAvatarUrl,
   getOAuthProviderByIssuer,
   joinUrl,
@@ -45,17 +44,6 @@ describe('buildOAuthAuthoriseUrl', () => {
     expect(url.searchParams.get('client_id')).toBe('Iv23example');
     expect(url.searchParams.get('redirect_uri')).toBe('http://localhost:5173/callback/oauth');
     expect(url.searchParams.get('state')).toBe('abc');
-  });
-
-  it('leaves out the state when none is given', () => {
-    const url = new URL(
-      buildOAuthAuthoriseUrl({
-        target: 'https://github.com/login/oauth/authorize',
-        clientId: 'Iv23example',
-        redirectUri: 'https://example.org/login/oauth',
-      }),
-    );
-    expect(url.searchParams.has('state')).toBe(false);
   });
 });
 
@@ -133,12 +121,6 @@ describe('OAuth state', () => {
       expect(validateOAuthState('state-1')).toBeNull();
       expect(sessionStorage.getItem(OAUTH_STATE_KEY)).toBeNull();
     });
-
-    it('does not return the provider of an expired request', () => {
-      storeOAuthState('state-1', 'github');
-      vi.advanceTimersByTime(OAUTH_PENDING_REQUEST_TTL_MS + 1);
-      expect(consumePendingOAuthProvider()).toBeNull();
-    });
   });
 
   it('rejects a stored request without a creation time', () => {
@@ -150,12 +132,6 @@ describe('OAuth state', () => {
     storeOAuthState('state-1', 'github');
     clearPendingOAuthRequest();
     expect(sessionStorage.getItem(OAUTH_STATE_KEY)).toBeNull();
-  });
-
-  it('consumes the pending provider without checking the state', () => {
-    storeOAuthState('state-1', 'github');
-    expect(consumePendingOAuthProvider()).toBe('github');
-    expect(consumePendingOAuthProvider()).toBeNull();
   });
 });
 

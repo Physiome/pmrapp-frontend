@@ -1,10 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  OAUTH_PENDING_REQUEST_TTL_MS,
-  SESSION_CHECK_TIMEOUT_MS,
-  SESSION_RECHECK_INTERVAL_MS,
-} from '@/constants/auth';
+import { SESSION_CHECK_TIMEOUT_MS, SESSION_RECHECK_INTERVAL_MS } from '@/constants/auth';
 import { storeOAuthState } from '@/utils/auth';
 import { useAuthStore } from './auth';
 
@@ -337,7 +333,7 @@ describe('useAuthStore', () => {
       vi.useRealTimers();
     });
 
-    it('restores a cookie session without a sign-in method when no OAuth sign-in is pending', async () => {
+    it('restores a cookie session without a sign-in method', async () => {
       mocks.sessionMode = 'cookie';
       const store = useAuthStore();
       mocks.getCurrentUser.mockResolvedValue(currentUser('user@example.com'));
@@ -348,22 +344,7 @@ describe('useAuthStore', () => {
       expect(store.loginMethod).toBeNull();
     });
 
-    it('does not use an expired OAuth request for the sign-in method', async () => {
-      vi.useFakeTimers();
-      mocks.sessionMode = 'cookie';
-      storeOAuthState('state', 'github');
-      vi.advanceTimersByTime(OAUTH_PENDING_REQUEST_TTL_MS + 1);
-      const store = useAuthStore();
-      mocks.getCurrentUser.mockResolvedValue(currentUser('user@example.com'));
-
-      await store.syncSession();
-
-      expect(store.isAuthenticated).toBe(true);
-      expect(store.loginMethod).toBeNull();
-      vi.useRealTimers();
-    });
-
-    it('restores a cookie session and the provider used to sign in', async () => {
+    it('does not label a cookie session as a GitHub login from a pending OAuth request', async () => {
       mocks.sessionMode = 'cookie';
       storeOAuthState('state', 'github');
       const store = useAuthStore();
@@ -374,7 +355,7 @@ describe('useAuthStore', () => {
       expect(mocks.getCurrentUser).toHaveBeenCalledWith(null, expect.any(AbortSignal));
       expect(store.isAuthenticated).toBe(true);
       expect(store.username).toBe('user@example.com');
-      expect(store.loginMethod).toBe('github');
+      expect(store.loginMethod).toBeNull();
     });
 
     it('shares one check between callers unless forced', async () => {

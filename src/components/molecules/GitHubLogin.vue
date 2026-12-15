@@ -3,13 +3,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ActionButton from '@/components/atoms/ActionButton.vue';
 import GitHubIcon from '@/components/icons/GitHubIcon.vue';
 import LoadingIcon from '@/components/icons/LoadingIcon.vue';
-import {
-  AUTH_SESSION_MODE,
-  BACKEND_OAUTH_CALLBACK_PATH,
-  OAUTH_CALLBACK_PATH,
-  OAUTH_ERROR_MESSAGES,
-  OAUTH_PROVIDERS,
-} from '@/constants/auth';
+import { OAUTH_CALLBACK_PATH, OAUTH_ERROR_MESSAGES, OAUTH_PROVIDERS } from '@/constants/auth';
 import { getAuthService } from '@/services';
 import type { OAuthProviderId } from '@/types/auth';
 import {
@@ -22,7 +16,6 @@ import {
 import { getUserFacingMessage } from '@/utils/userFacingError';
 
 const PROVIDER: OAuthProviderId = 'github';
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 const APP_BASE_URL = import.meta.env.BASE_URL;
 
 const authService = getAuthService();
@@ -53,8 +46,6 @@ const handlePageShow = (event: PageTransitionEvent) => {
 onMounted(() => {
   // Being on the login page means no OAuth sign-in is completing,
   // so discard any request the user abandoned (e.g. by going back from GitHub).
-  // Otherwise, in cookie mode, a session from another sign-in
-  // could later be labelled as a GitHub login.
   clearPendingOAuthRequest();
   window.addEventListener('pageshow', handlePageShow);
 });
@@ -64,11 +55,11 @@ onBeforeUnmount(() => {
 });
 
 /**
- * Sends the browser to GitHub to authorise the app.
- * - Bearer mode: GitHub redirects back to the app's OAuth callback page, which checks the state
- *   and exchanges the code for a bearer token.
- * - Cookie mode: GitHub redirects back to the backend, which sets the session cookie
- *   and then redirects to the site root.
+ * Sends the browser to GitHub to authorise the app. GitHub redirects back to the app's OAuth
+ * callback page, which checks the state and exchanges the code for a bearer token.
+ * This is the same in both session modes: the backend's own callback (`/login/oauth`) does not
+ * check the state, so using it would allow login CSRF (signing a user in to someone else's
+ * account with a forwarded callback link).
  */
 const handleGitHubLoginClick = async () => {
   isRedirecting.value = true;
@@ -76,19 +67,13 @@ const handleGitHubLoginClick = async () => {
   try {
     const { client_id, target } = await authService.getOAuthProviderConfig(PROVIDER);
     const state = generateOAuthState();
-    // In cookie mode the state is not sent (the backend does not check it),
-    // but the pending request is still stored
-    // so the app knows which provider was used once it is signed in.
     storeOAuthState(state, PROVIDER);
 
-    const isBearerMode = AUTH_SESSION_MODE === 'bearer';
     window.location.href = buildOAuthAuthoriseUrl({
       target,
       clientId: client_id,
-      redirectUri: isBearerMode
-        ? joinUrl(APP_BASE_URL, OAUTH_CALLBACK_PATH)
-        : joinUrl(API_BASE_URL, BACKEND_OAUTH_CALLBACK_PATH),
-      state: isBearerMode ? state : undefined,
+      redirectUri: joinUrl(APP_BASE_URL, OAUTH_CALLBACK_PATH),
+      state,
     });
   } catch (err) {
     const label = OAUTH_PROVIDERS[PROVIDER].label;

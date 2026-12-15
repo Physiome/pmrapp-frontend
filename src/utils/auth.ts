@@ -24,8 +24,7 @@ export const joinUrl = (baseUrl: string, path: string): string => {
 
 /**
  * Builds the URL of the provider's authorisation endpoint that the browser is sent to.
- * `state` is only sent when the frontend will check it,
- * i.e. when the frontend handles the callback (`bearer` mode).
+ * `state` is required: the app's callback page checks it to prevent login CSRF.
  */
 export const buildOAuthAuthoriseUrl = ({
   target,
@@ -36,14 +35,12 @@ export const buildOAuthAuthoriseUrl = ({
   target: string;
   clientId: string;
   redirectUri: string;
-  state?: string;
+  state: string;
 }): string => {
   const url = new URL(target);
   url.searchParams.set('client_id', clientId);
   url.searchParams.set('redirect_uri', redirectUri);
-  if (state) {
-    url.searchParams.set('state', state);
-  }
+  url.searchParams.set('state', state);
   return url.toString();
 };
 
@@ -116,18 +113,6 @@ const constantTimeEquals = (a: string, b: string): boolean => {
     result |= a.charCodeAt(i) ^ b.charCodeAt(i);
   }
   return result === 0;
-};
-
-/**
- * Returns the provider of the OAuth request that is in progress
- * and removes it from sessionStorage, without checking the state.
- * Used in `cookie` mode, where the backend handles the callback
- * and the frontend only needs to know which provider the user signed in with.
- */
-export const consumePendingOAuthProvider = (): OAuthProviderId | null => {
-  const pendingRequest = readPendingOAuthRequest();
-  clearPendingOAuthRequest();
-  return pendingRequest?.provider ?? null;
 };
 
 /**
