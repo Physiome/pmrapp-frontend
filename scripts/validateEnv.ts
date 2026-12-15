@@ -43,21 +43,17 @@ const REQUIRED_VARS: RequiredVarSpec[] = [
     type: 'url',
   },
   {
-    name: 'VITE_GITHUB_CLIENT_ID',
-    description: 'public client ID of the GitHub OAuth application',
-    type: 'text',
-  },
-  {
-    name: 'VITE_GITHUB_AUTH_API',
-    description: 'base URL of the GitHub OAuth authentication API',
-    type: 'url',
-  },
-  {
     name: 'VITE_FEATURE_COMPARISON_SHEET_CSV_URL',
     description: 'CSV file URL for the feature comparison page',
     type: 'url',
   },
 ];
+
+/** Supported values of `VITE_AUTH_SESSION_MODE`. */
+const AUTH_SESSION_MODES = ['bearer', 'cookie'];
+
+/** Supported values of `VITE_PASSWORD_LOGIN_ENABLED` (leave it unset to hide the form). */
+const BOOLEAN_FLAG_VALUES = ['true', 'false'];
 
 /** GA4 measurement IDs look like `G-XXXXXXXXXX`. */
 const GA4_MEASUREMENT_ID_PATTERN = /^G-[A-Z0-9]{6,}$/i;
@@ -96,6 +92,25 @@ export function validateRequiredEnv(env: Record<string, string | undefined>): En
     problems.push({
       name: 'VITE_GA_MEASUREMENT_ID',
       reason: `expected a GA4 measurement ID in the format G-XXXXXXXXXX but got "${gaMeasurementId}" (optional; leave unset to disable analytics)`,
+    });
+  }
+
+  // Session mode is optional, but when it is set it must be one of the supported modes.
+  const authSessionMode = env.VITE_AUTH_SESSION_MODE;
+  if (isPresent(authSessionMode) && !AUTH_SESSION_MODES.includes(authSessionMode)) {
+    problems.push({
+      name: 'VITE_AUTH_SESSION_MODE',
+      reason: `expected one of ${AUTH_SESSION_MODES.join(', ')} but got "${authSessionMode}" (optional; leave unset to use bearer)`,
+    });
+  }
+
+  // The password login flag is optional, but when it is set it must be `true` or `false`,
+  // so that a typo such as `yes` does not silently leave the form hidden.
+  const passwordLoginEnabled = env.VITE_PASSWORD_LOGIN_ENABLED;
+  if (isPresent(passwordLoginEnabled) && !BOOLEAN_FLAG_VALUES.includes(passwordLoginEnabled)) {
+    problems.push({
+      name: 'VITE_PASSWORD_LOGIN_ENABLED',
+      reason: `expected true or false but got "${passwordLoginEnabled}" (optional; leave unset to show only GitHub sign-in)`,
     });
   }
 
