@@ -56,6 +56,7 @@ jobs:
           VITE_GITHUB_ISSUES_URL: ${{ vars.VITE_GITHUB_ISSUES_URL }}
           VITE_FEATURE_COMPARISON_SHEET_CSV_URL: ${{ secrets.VITE_FEATURE_COMPARISON_SHEET_CSV_URL }}
           VITE_LOGIN_DISABLED: ${{ vars.VITE_LOGIN_DISABLED || '' }}
+          VITE_PASSWORD_LOGIN_ENABLED: ${{ vars.VITE_PASSWORD_LOGIN_ENABLED || '' }}
 
       - name: Setup Pages
         uses: actions/configure-pages@v6

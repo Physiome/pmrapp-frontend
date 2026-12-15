@@ -72,6 +72,7 @@ cp .env.example .env
 - `VITE_ENABLE_GH_PAGES_SPA_REDIRECT` - Enables GitHub Pages redirect helper when set to `true`.
 - `VITE_FEATURE_COMPARISON_SHEET_CSV_URL` - CSV file URL for the feature comparison page.
 - `VITE_LOGIN_DISABLED` - Set to `true` to disable login and hide the login button. If not defined, login is shown by default.
+- `VITE_PASSWORD_LOGIN_ENABLED` - Set to `true` to show the username/password form on the login page, for accounts created on the server. If not defined, only GitHub sign-in is shown. Has no effect when login is disabled.
 
 > **Note:** To run the backend locally, see the [pmrplatform](https://github.com/Physiome/pmrplatform/) repository for setup instructions.
 

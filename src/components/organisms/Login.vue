@@ -1,18 +1,16 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { onBeforeUnmount, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import ActionButton from '@/components/atoms/ActionButton.vue';
 import CloseButton from '@/components/atoms/CloseButton.vue';
 import GitHubLogin from '@/components/molecules/GitHubLogin.vue';
-import { LOGIN_ERROR_MESSAGES } from '@/constants/auth';
+import { LOGIN_ERROR_MESSAGES, PASSWORD_LOGIN_ENABLED } from '@/constants/auth';
 import { getAuthService } from '@/services';
 import { useAuthStore } from '@/stores/auth';
-import { useGlobalStateStore } from '@/stores/globalState';
 import { getUserFacingMessage } from '@/utils/userFacingError';
 
 const router = useRouter();
 const authStore = useAuthStore();
-const globalStateStore = useGlobalStateStore();
 const username = ref('');
 const usernameInput = ref<HTMLInputElement | null>(null);
 const password = ref('');
@@ -36,27 +34,6 @@ const clearErrorTimer = () => {
 const focusUsernameInput = () => {
   usernameInput.value?.focus();
 };
-
-onMounted(() => {
-  focusUsernameInput();
-
-  if (globalStateStore.isLoginUsernameFocusRequested) {
-    focusUsernameInput();
-    globalStateStore.consumeLoginUsernameFocus();
-  }
-});
-
-watch(
-  () => globalStateStore.isLoginUsernameFocusRequested,
-  (isFocusRequested) => {
-    if (!isFocusRequested) {
-      return;
-    }
-
-    focusUsernameInput();
-    globalStateStore.consumeLoginUsernameFocus();
-  },
-);
 
 watch(error, (newError) => {
   clearErrorTimer();
@@ -128,56 +105,63 @@ const handleSubmit = async () => {
   </div>
 
   <div class="max-w-md mx-auto box relative">
-    <form @submit.prevent="handleSubmit" class="space-y-4">
-      <!-- Username field -->
-      <div>
-        <label for="username" class="label-field block mb-2"> Username </label>
-        <input
-          ref="usernameInput"
-          id="username"
-          v-model="username"
-          type="text"
-          autocomplete="username"
-          required
-          :disabled="isGitHubLoading"
-          class="input-field w-full"
-          placeholder="Enter your username"
-        />
+    <p class="text-center text-gray-600 dark:text-gray-400 mb-5 md:px-4">
+      Sign in to the Physiome Model Repository with your GitHub account.
+    </p>
+
+    <GitHubLogin @error="error = $event" @busy-change="isGitHubLoading = $event" />
+
+    <!-- The username/password form is hidden while PASSWORD_LOGIN_ENABLED is false. -->
+    <template v-if="PASSWORD_LOGIN_ENABLED">
+      <div class="auth-divider text-gray-600 dark:text-gray-400 my-6">
+        or sign in with a PMR account
       </div>
 
-      <!-- Password field -->
-      <div>
-        <label for="password" class="label-field block mb-2"> Password </label>
-        <input
-          id="password"
-          v-model="password"
-          type="password"
-          autocomplete="current-password"
-          required
-          :disabled="isGitHubLoading"
-          class="input-field w-full"
-          placeholder="Enter your password"
-        />
-      </div>
+      <form @submit.prevent="handleSubmit" class="space-y-4">
+        <!-- Username field -->
+        <div>
+          <label for="username" class="label-field block mb-2"> Username </label>
+          <input
+            ref="usernameInput"
+            id="username"
+            v-model="username"
+            type="text"
+            autocomplete="username"
+            required
+            :disabled="isGitHubLoading"
+            class="input-field w-full"
+            placeholder="Enter your username"
+          />
+        </div>
 
-      <!-- Submit button -->
-      <ActionButton
-        type="submit"
-        variant="primary"
-        size="lg"
-        :disabled="isLoading || isGitHubLoading"
-        class="w-full"
-        content-section="login_page"
-      >
-        {{ isLoading ? 'Logging in...' : 'Login' }}
-      </ActionButton>
-    </form>
+        <!-- Password field -->
+        <div>
+          <label for="password" class="label-field block mb-2"> Password </label>
+          <input
+            id="password"
+            v-model="password"
+            type="password"
+            autocomplete="current-password"
+            required
+            :disabled="isGitHubLoading"
+            class="input-field w-full"
+            placeholder="Enter your password"
+          />
+        </div>
 
-    <div class="mt-6">
-      <div class="auth-divider text-gray-600 dark:text-gray-400 mb-5">or</div>
-
-      <GitHubLogin @error="error = $event" @busy-change="isGitHubLoading = $event" />
-    </div>
+        <!-- Submit button -->
+        <ActionButton
+          type="submit"
+          variant="primary"
+          size="lg"
+          :disabled="isLoading || isGitHubLoading"
+          class="w-full"
+          content-section="login_page"
+        >
+          {{ isLoading ? 'Logging in...' : 'Login' }}
+        </ActionButton>
+      </form>
+    </template>
   </div>
 </template>
 
@@ -192,7 +176,6 @@ const handleSubmit = async () => {
   align-items: center;
   gap: 0.75rem;
   font-size: 0.875rem;
-  letter-spacing: 0.08em;
 
   &::before,
   &::after {

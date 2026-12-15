@@ -52,6 +52,9 @@ const REQUIRED_VARS: RequiredVarSpec[] = [
 /** Supported values of `VITE_AUTH_SESSION_MODE`. */
 const AUTH_SESSION_MODES = ['bearer', 'cookie'];
 
+/** Supported values of `VITE_PASSWORD_LOGIN_ENABLED` (leave it unset to hide the form). */
+const BOOLEAN_FLAG_VALUES = ['true', 'false'];
+
 /** GA4 measurement IDs look like `G-XXXXXXXXXX`. */
 const GA4_MEASUREMENT_ID_PATTERN = /^G-[A-Z0-9]{6,}$/i;
 
@@ -98,6 +101,16 @@ export function validateRequiredEnv(env: Record<string, string | undefined>): En
     problems.push({
       name: 'VITE_AUTH_SESSION_MODE',
       reason: `expected one of ${AUTH_SESSION_MODES.join(', ')} but got "${authSessionMode}" (optional; leave unset to use bearer)`,
+    });
+  }
+
+  // The password login flag is optional, but when it is set it must be `true` or `false`,
+  // so that a typo such as `yes` does not silently leave the form hidden.
+  const passwordLoginEnabled = env.VITE_PASSWORD_LOGIN_ENABLED;
+  if (isPresent(passwordLoginEnabled) && !BOOLEAN_FLAG_VALUES.includes(passwordLoginEnabled)) {
+    problems.push({
+      name: 'VITE_PASSWORD_LOGIN_ENABLED',
+      reason: `expected true or false but got "${passwordLoginEnabled}" (optional; leave unset to show only GitHub sign-in)`,
     });
   }
 

@@ -13,10 +13,10 @@ describe('Login page', () => {
     cy.get('h1').should('contain.text', 'Login');
   });
 
-  it('displays the login form.', () => {
-    cy.get('input[type="text"]').should('exist');
-    cy.get('input[type="password"]').should('exist');
-    cy.get('button[type="submit"]').should('exist');
-    cy.get('button[type="submit"]').should('contain.text', 'Login');
+  // CI builds without VITE_PASSWORD_LOGIN_ENABLED, so only GitHub sign-in is shown.
+  it('shows only GitHub sign-in.', () => {
+    cy.contains('button', 'Continue with GitHub').should('be.visible');
+    cy.get('input[type="password"]').should('not.exist');
+    cy.contains('or sign in with a PMR account').should('not.exist');
   });
 });

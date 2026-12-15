@@ -72,6 +72,16 @@ describe('validateRequiredEnv', () => {
     expect(problems.some((problem) => problem.name === 'VITE_AUTH_SESSION_MODE')).toBe(true);
   });
 
+  it.each(['true', 'false'])('accepts %s for the password login flag', (value) => {
+    const env = { ...validEnv, VITE_PASSWORD_LOGIN_ENABLED: value };
+    expect(validateRequiredEnv(env).problems).toEqual([]);
+  });
+
+  it('rejects a password login flag other than true or false', () => {
+    const { problems } = validateRequiredEnv({ ...validEnv, VITE_PASSWORD_LOGIN_ENABLED: 'yes' });
+    expect(problems.some((problem) => problem.name === 'VITE_PASSWORD_LOGIN_ENABLED')).toBe(true);
+  });
+
   it('accepts a valid GitHub issues URL using HTTPS', () => {
     const env = {
       ...validEnv,

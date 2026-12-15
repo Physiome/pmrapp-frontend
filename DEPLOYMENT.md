@@ -20,8 +20,9 @@ This document covers deployment to production environments other than GitHub Pag
   - `VITE_GA_MEASUREMENT_ID`;
   - `VITE_BASE_PATH`;
   - `VITE_ENABLE_GH_PAGES_SPA_REDIRECT`;
-  - `VITE_FEATURE_COMPARISON_SHEET_CSV_URL`; and
-  - `VITE_LOGIN_DISABLED`.
+  - `VITE_FEATURE_COMPARISON_SHEET_CSV_URL`;
+  - `VITE_LOGIN_DISABLED`; and
+  - `VITE_PASSWORD_LOGIN_ENABLED`.
 
 - Optional when the app host and download API host differ:
   - `VITE_DOWNLOAD_HOST`.
@@ -47,6 +48,7 @@ The API and download URLs are required for their respective features. GitHub sig
 - `VITE_DOWNLOAD_HOST`: Optional base URL for workspace archive links when download routes are served from a different origin than the app. If unset, the app uses the current host. Not required for same-origin production deployments.
 - `VITE_AUTH_SESSION_MODE`: Optional. How the login session with the backend is kept. It defaults to `bearer`, which stores a token in the browser and works when the app and the backend are on different domains (e.g. GitHub Pages). Set it to `cookie` when the app and the backend share the same domain: requests also send the backend's session cookie. In both modes, GitHub redirects back to `<app>/callback/oauth`, which must be registered as a callback URL of the backend's GitHub App; the app checks the OAuth `state` there. The backend's own `/login/oauth` callback is not used, as it does not check the `state` yet.
 - `VITE_LOGIN_DISABLED`: Optional flag that disables login and hides the login button. Set it to `true` to disable login; leave it unset to show login by default.
+- `VITE_PASSWORD_LOGIN_ENABLED`: Optional flag that shows the username/password form on the login page, for accounts created on the server. Set it to `true` to show the form; leave it unset to show only GitHub sign-in. It has no effect when `VITE_LOGIN_DISABLED` is `true`.
 
 For example, a standard root-domain production environment can use:
 

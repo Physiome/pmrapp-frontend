@@ -8,10 +8,8 @@ import UserIcon from '@/components/icons/UserIcon.vue';
 import { LOGOUT_ERROR_MESSAGES } from '@/constants/auth';
 import { getAuthService } from '@/services';
 import { useAuthStore } from '@/stores/auth';
-import { useGlobalStateStore } from '@/stores/globalState';
 
 const authStore = useAuthStore();
-const globalStateStore = useGlobalStateStore();
 const router = useRouter();
 const route = useRoute();
 const authService = getAuthService();
@@ -73,10 +71,6 @@ const handleLogout = async () => {
 
 const cancelLogout = () => {
   showLogoutConfirm.value = false;
-};
-
-const handleLoginClick = () => {
-  globalStateStore.requestLoginUsernameFocus();
 };
 
 const handleClickOutside = (event: MouseEvent) => {
@@ -190,12 +184,7 @@ onUnmounted(() => {
     </div>
   </div>
 
-  <RouterLink
-    v-else
-    to="/login"
-    :class="[{ 'text-primary': isActive('/login') }, navLinkClasses]"
-    @click="handleLoginClick"
-  >
+  <RouterLink v-else to="/login" :class="[{ 'text-primary': isActive('/login') }, navLinkClasses]">
     Log in
   </RouterLink>
 

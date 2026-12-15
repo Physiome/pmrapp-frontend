@@ -84,6 +84,13 @@ export const AUTH_STORAGE_KEYS = [
  */
 export const LOGIN_DISABLED = import.meta.env.VITE_LOGIN_DISABLED === 'true';
 
+/**
+ * Shows the username/password form on the login page, set by `VITE_PASSWORD_LOGIN_ENABLED`.
+ * Hidden unless it is `true`.
+ * Has no effect when login is disabled (`LOGIN_DISABLED`).
+ */
+export const PASSWORD_LOGIN_ENABLED = import.meta.env.VITE_PASSWORD_LOGIN_ENABLED === 'true';
+
 export const LOGIN_ERROR_MESSAGES = {
   invalidCredentials: 'Incorrect username or password. Please try again.',
   forbidden: 'Your account does not have permission to sign in here.',
