@@ -63,6 +63,21 @@ export const SESSION_CHECK_TIMEOUT_MS = 5000;
 export const SESSION_RECHECK_INTERVAL_MS = 5 * 60 * 1000;
 
 /**
+ * The `localStorage` keys that hold the authentication state. A change to any of them in another
+ * tab makes this tab re-read the state, and logging out removes all of them.
+ */
+export const AUTH_STORAGE_KEYS = [
+  'auth_token',
+  'username',
+  'name',
+  'email',
+  'avatar_url',
+  'auth_method',
+  'github_user_id',
+  'github_login',
+] as const;
+
+/**
  * Disables login via `VITE_LOGIN_DISABLED`, hiding the login button
  * and making the login and profile pages inaccessible.
  * If `VITE_LOGIN_DISABLED` is not defined, login is shown by default.

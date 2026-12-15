@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import {
   AUTH_SESSION_MODE,
+  AUTH_STORAGE_KEYS,
   OAUTH_PROVIDERS,
   SESSION_CHECK_TIMEOUT_MS,
   SESSION_RECHECK_INTERVAL_MS,
@@ -125,14 +126,9 @@ export const useAuthStore = defineStore('auth', () => {
     authVersion++;
 
     // Clear authentication data from localStorage.
-    localStorage.removeItem('auth_token');
-    localStorage.removeItem('username');
-    localStorage.removeItem('name');
-    localStorage.removeItem('email');
-    localStorage.removeItem('avatar_url');
-    localStorage.removeItem('auth_method');
-    localStorage.removeItem('github_user_id');
-    localStorage.removeItem('github_login');
+    for (const key of AUTH_STORAGE_KEYS) {
+      localStorage.removeItem(key);
+    }
   }
 
   function initAuth() {

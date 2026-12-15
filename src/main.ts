@@ -4,7 +4,7 @@ import { createGtag } from 'vue-gtag';
 import './assets/main.css';
 
 import App from './App.vue';
-import { LOGIN_DISABLED } from './constants/auth';
+import { AUTH_STORAGE_KEYS, LOGIN_DISABLED } from './constants/auth';
 import router from './router';
 import { useAuthStore } from './stores/auth';
 
@@ -43,13 +43,15 @@ if (LOGIN_DISABLED) {
 
 // Synchronises authentication state across browser tabs.
 // When another tab logs in or out, localStorage updates and triggers the storage event in all other tabs.
-// Listens for changes to both 'auth_token' and 'username', and debounces reinitialisation
-// so that initAuth() executes only once after both keys are set during login.
+// Listens for changes to any auth key, including the GitHub profile that is stored after the
+// sign-in completes, and debounces reinitialisation so that initAuth() executes only once when
+// several keys are set together.
 // This listener persists for the application's lifetime and requires no explicit cleanup.
+const authStorageKeys = new Set<string>(AUTH_STORAGE_KEYS);
 let authStorageSyncTimeout: number | undefined;
 
 window.addEventListener('storage', (event) => {
-  if (event.key === 'auth_token' || event.key === 'username') {
+  if (event.key !== null && authStorageKeys.has(event.key)) {
     if (authStorageSyncTimeout !== undefined) {
       clearTimeout(authStorageSyncTimeout);
     }
